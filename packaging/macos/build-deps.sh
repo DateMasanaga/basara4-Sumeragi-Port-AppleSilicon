@@ -31,8 +31,9 @@ command -v brew >/dev/null || { echo 'Need Homebrew (https://brew.sh).' >&2; exi
 if (( $(sw_vers -productVersion | cut -d. -f1) < 26 )); then
     echo 'macOS 26 or newer is required (KosmicKrisp, the Vulkan driver).' >&2; exit 1
 fi
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 for formula in cmake ninja glslang pkgconf boost llvm spirv-tools spirv-llvm-translator; do
-    brew list --formula "$formula" >/dev/null 2>&1 || brew install "$formula"
+    [[ -d "/opt/homebrew/opt/$formula" || -d "/usr/local/opt/$formula" ]] || brew list --formula "$formula" >/dev/null 2>&1 || brew install "$formula"
 done
 
 cmake_x86() { # source dir, build dir, extra args...

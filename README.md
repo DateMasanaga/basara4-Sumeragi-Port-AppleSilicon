@@ -11,9 +11,9 @@
 
 </div>
 
-**English** | [Bahasa Indonesia](README.id.md)
+**English** | [简体中文](README.zh-CN.md)
 
-An open-source native PC port and launcher for **Sengoku Basara 4 Sumeragi** (PlayStation 4, CUSA01159) for Windows 10/11.
+An open-source native PC port and launcher for **Sengoku Basara 4 Sumeragi** (PlayStation 4, CUSA01159) for Windows 10/11 and macOS (Apple Silicon).
 
 The game's original x86-64 code executes directly on your PC's CPU without emulation. The PlayStation 4 system libraries are re-implemented function by function in native C/C++, and GPU commands are translated to Vulkan 1.3 in real-time.
 
@@ -173,7 +173,19 @@ AudioOut / DirectSound / WASAPI
 
 ## Building from Source
 
-### Prerequisites
+### macOS (Apple Silicon)
+
+- **Requirements**: Apple Silicon Mac (M1 or newer), **macOS 26 (Tahoe) or newer** (required by Mesa KosmicKrisp), **Rosetta 2**, and your own decrypted PS4 dump (`CUSA01159`).
+- **Build & Run from Source**:
+  ```bash
+  brew install cmake ninja glslang pkgconf boost llvm spirv-tools spirv-llvm-translator python-tk
+  bash packaging/macos/build-deps.sh
+  bash build.sh
+  python3 launcher/basara4_launcher.py
+  ```
+- **In-Game Overlay**: Press **Insert**, **`** (grave/tilde key), or **R3 + L2** on a controller.
+
+### Prerequisites (Windows)
 
 1. **MSYS2** with the **CLANG64** environment installed:
    ```bash

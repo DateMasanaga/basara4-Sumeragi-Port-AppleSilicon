@@ -78,13 +78,16 @@ Darwin)
     if [[ ! -f $deps/.done-ffmpeg || ! -f $deps/.done-kosmickrisp ]]; then
         echo "Need the x86-64 dependencies: run packaging/macos/build-deps.sh first." >&2; exit 1
     fi
+    export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
     export PKG_CONFIG_PATH=$deps/lib/pkgconfig
+    boost_prefix=/opt/homebrew/opt/boost
+    [[ -d $boost_prefix ]] || boost_prefix=$boost_prefix
     CC=(clang -arch x86_64 -mmacosx-version-min=14.0)
     check_vendored gpu/third_party/fsr-vulkan/CMakeLists.txt gpu/third_party/imgui/imgui.h \
         gpu/third_party/xbyak/xbyak/xbyak.h
     cmake -S gpu -B out/gpu -G Ninja -Wno-deprecated -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_OSX_ARCHITECTURES=x86_64 \
         -DCMAKE_SYSTEM_PROCESSOR=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
-        -DCMAKE_PREFIX_PATH="$deps;$(brew --prefix boost)" -DCMAKE_SHARED_LINKER_FLAGS="-L$deps/lib" -DCMAKE_EXE_LINKER_FLAGS="-L$deps/lib" \
+        -DCMAKE_PREFIX_PATH="$deps;$boost_prefix" -DCMAKE_SHARED_LINKER_FLAGS="-L$deps/lib" -DCMAKE_EXE_LINKER_FLAGS="-L$deps/lib" \
         -DSPARTAN_PGO=off -DSPARTAN_LTO="${SPARTAN_LTO:-OFF}" >/dev/null
     echo "GPU library: LTO ${SPARTAN_LTO:-OFF}"
     if ! ninja -j"${CMAKE_BUILD_PARALLEL_LEVEL:-2}" -C out/gpu spartanportgpu > out/gpu-build.log 2>&1; then
