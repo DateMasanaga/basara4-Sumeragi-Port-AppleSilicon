@@ -1339,7 +1339,11 @@ Liverpool::Task Liverpool::ProcessGraphics(std::span<const u32> dcb, std::span<c
     if (seq != NoSeq && SpartanStats::enabled) {
         SpartanStats::submissions.fetch_add(1, std::memory_order_relaxed);
 #ifndef _WIN32 // spartanport: per-thread rusage statistics are Linux-only
+        #ifndef __APPLE__
         if (rusage usage{}; getrusage(RUSAGE_THREAD, &usage) == 0) {
+#else
+        if (rusage usage{}; getrusage(RUSAGE_SELF, &usage) == 0) {
+#endif
             SpartanStats::gpu_user_us.store(u64(usage.ru_utime.tv_sec) * 1000000 + usage.ru_utime.tv_usec,
                                        std::memory_order_relaxed);
             SpartanStats::gpu_sys_us.store(u64(usage.ru_stime.tv_sec) * 1000000 + usage.ru_stime.tv_usec,
