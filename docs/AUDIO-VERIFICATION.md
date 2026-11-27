@@ -1,28 +1,23 @@
-# Audio di Basara 4 PC
+# Audio in Basara 4 PC
 
-Suara game dibuat oleh grafik suara Ngs2 versi perangkat lunak di runtime port ini: voice sampler
-(PCM16, float, ATRAC9 lewat LibAtrac9), submixer yang memanggil callback efek milik game, dan
-masterer yang mengirim hasilnya ke AudioOut. Reverb, EQ, dan filter belum diterapkan
-(lihat `NOTICE.md`).
+Game audio is produced by the software Ngs2 sound graph in this port's runtime: voice samplers
+(PCM16, float, ATRAC9 via LibAtrac9), submixers that invoke the game's effect callbacks, and a
+masterer that sends the output to AudioOut. Reverb, EQ, and filters are not implemented yet
+(see `NOTICE.md`).
 
-## Opsi audio di launcher
+## Audio Options in the Launcher
 
-| Opsi | Efek |
+| Option | Effect |
 |---|---|
-| **Tracer** | Satu kotak untuk render trace, tangkapan F11, dan log audio. Log audio mencatat kejadian suara ke `user\audio_debug.log` (maksimal 64 MB; log sesi sebelumnya disimpan sebagai `audio_debug.previous.log`) dan tiap penekanan **F11** sebagai penanda dengan jam yang sama dengan render trace. Ringkasan level suara dicatat per detik untuk seluruh sesi, dan lebih rinci di sekitar tiap F11. Tombol **Open audio log** membukanya (untuk kamu baca sendiri). |
-| **+ WAV capture (developers, up to 3 GB)** | Hanya bila pengembang memintanya; butuh Tracer. Merekam mix akhir dan setiap suara panjang tanpa kompresi ke `user\audio_wav\` (sekitar 70 MB per menit, maksimal 3 GB). Berlaku untuk satu kali start, lalu mati sendiri. Rekaman WAV tidak pernah masuk zip laporan. |
+| **Tracer** | A single checkbox for render trace, F11 captures, and audio logging. The audio log records audio events to `user/audio_debug.log` (up to 64 MB; the previous session's log is kept as `audio_debug.previous.log`) and logs every **F11** press as a timestamp marker aligned with the render trace. Audio level summaries are recorded per second for the entire session, with higher detail around each F11 press. The **Open audio log** button opens it (for your own reading). |
+| **+ WAV capture (developers, up to 3 GB)** | Only enable if requested by a developer; requires Tracer. Records the final mix and each long sound uncompressed to `user/audio_wav/` (about 70 MB per minute, up to 3 GB). Applies for a single launch, then automatically disables itself. WAV recordings are never included in the report zip. |
 
-Nyalakan Tracer bila masalahnya suara, dan matikan lagi setelah selesai. `user\audio_wav\` tidak dihapus oleh
-pembersihan otomatis: saat launcher dibuka ia menawarkan menghapus rekaman lama yang besar (di atas 50 MB, jawaban
-awal No), dan memulai sesi WAV baru menggantikan rekaman lama. Hapus sendiri foldernya bila sudah tidak perlu.
+Turn on Tracer when investigating an audio issue, and turn it off again once you are done. `user/audio_wav/` is not removed by automatic cleanup: when the launcher opens, it offers to delete large old recordings (over 50 MB, defaulting to No), and starting a new WAV session replaces the previous recording. Delete the folder manually when you no longer need it.
 
-## Melaporkan masalah suara
+## Reporting Audio Issues
 
-Ikuti [panduan melaporkan bug](BUG-SCAN-GUIDE.md): nyalakan **Tracer**, mainkan sampai suaranya bermasalah, tekan
-**F11** saat itu, tutup game dengan **Stop game**, lalu tekan **Report** dan kirim **hanya zip-nya**. Berkas mentah
-di `user\` (termasuk `audio_debug.log`) tidak disamarkan, jadi jangan dikirim. Untuk masalah suara, sebutkan juga:
+Follow the [bug reporting guide](BUG-SCAN-GUIDE.md): enable **Tracer**, play until the audio issue occurs, press **F11** at that moment, close the game with **Stop game**, then press **Report** and send **only the zip file**. Raw files in `user/` (including `audio_debug.log`) are not redacted, so do not send them. For audio issues, also mention:
 
-- apa yang terdengar: musik hilang, dialog terulang atau terpotong, suara putus-putus, terlalu keras
-  atau pecah, hanya di satu sisi, atau tertinggal dari gambar;
-- jam kejadian dan di mana (stage, cutscene, menu);
-- perangkat audio yang dipakai (speaker, headset, HDMI) dan jumlah kanalnya bila tahu (stereo atau 5.1/7.1).
+- what you heard: missing music, repeated or cut-off dialogue, stuttering audio, overly loud or distorted sound, audio only on one side, or audio out of sync with video;
+- the time it happened and where (stage, cutscene, menu);
+- the audio device used (speakers, headset, HDMI) and its channel count if known (stereo or 5.1/7.1).

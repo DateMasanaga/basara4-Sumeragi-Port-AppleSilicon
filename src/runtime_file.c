@@ -331,9 +331,20 @@ static int host_fd(int fd) {
 /* The CRT reads and writes at most INT_MAX bytes per call. */
 static ssize_t host_read(int h,void *buffer,uint64_t size) { return read(h,buffer,(unsigned)(size>0x7ffff000 ? 0x7ffff000 : size)); }
 static ssize_t host_write(int h,const void *buffer,uint64_t size) { return write(h,buffer,(unsigned)(size>0x7ffff000 ? 0x7ffff000 : size)); }
+#define host_pread pread
+#define host_pwrite pwrite
+#elif defined(__APPLE__)
+#define HOST_IO_MAX UINT64_C(0x7ffff000)
+static size_t io_size(uint64_t size) { return (size_t)(size>HOST_IO_MAX ? HOST_IO_MAX : size); }
+static ssize_t host_read(int h,void *buffer,uint64_t size) { return read(h,buffer,io_size(size)); }
+static ssize_t host_write(int h,const void *buffer,uint64_t size) { return write(h,buffer,io_size(size)); }
+static ssize_t host_pread(int h,void *buffer,uint64_t size,int64_t offset) { return pread(h,buffer,io_size(size),offset); }
+static ssize_t host_pwrite(int h,const void *buffer,uint64_t size,int64_t offset) { return pwrite(h,buffer,io_size(size),offset); }
 #else
 #define host_read read
 #define host_write write
+#define host_pread pread
+#define host_pwrite pwrite
 #endif
 /* Pages of the destination may be write-protected for GPU tracking: the kernel's copy then
  * fails with EFAULT instead of faulting to our handler. A user-mode write to each page first
@@ -385,7 +396,7 @@ static int64_t do_pread(int fd,void *buffer,uint64_t size,int64_t offset) {
     int h=f->host;
     if (h<0) return -EBADF;
     touch_for_write(buffer,size);
-    ssize_t n=pread(h,buffer,size,offset);
+    ssize_t n=host_pread(h,buffer,size,offset);
     if (audio_trace()) printf("Audio trace: pread(fd %d, %llu @%lld, buf=%p) -> %lld\n",fd,(unsigned long long)size,(long long)offset,buffer,(long long)n);
     if (n<0) { return -errno; }
     __atomic_add_fetch(&reads,1,__ATOMIC_RELAXED); __atomic_add_fetch(&bytes_read,(uint64_t)n,__ATOMIC_RELAXED);
@@ -402,7 +413,7 @@ static int64_t do_write(int fd,const void *buffer,uint64_t size) {
 static int64_t do_pwrite(int fd,const void *buffer,uint64_t size,int64_t offset) {
     int h=host_fd(fd);
     if (h<0) return -EBADF;
-    ssize_t n=pwrite(h,buffer,size,offset);
+    ssize_t n=host_pwrite(h,buffer,size,offset);
     return n<0 ? -errno : n;
 }
 static int64_t do_lseek(int fd,int64_t offset,int whence) {

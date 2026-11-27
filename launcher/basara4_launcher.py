@@ -19,6 +19,7 @@ import os
 import re
 import runpy
 import shutil
+import signal
 import ssl
 import subprocess
 import sys
@@ -40,7 +41,17 @@ CONFIG = USER / "launcher.json"
 INI = USER / "basara4.ini"
 OLD_INI = USER / "spartanport.ini"
 WINDOW_ICON = USER / "window_icon.bmp"
-CORE = BIN / "basara4-core.exe"
+IS_WINDOWS = sys.platform == "win32"
+IS_MACOS = sys.platform == "darwin"
+CORE = (BIN / "basara4-core" if (BIN / "basara4-core").exists() else OUT / "basara4-core") if IS_MACOS else (BIN / "basara4-core.exe")
+
+def _open_path(path):
+    if IS_WINDOWS:
+        os.startfile(str(path))
+    elif IS_MACOS:
+        subprocess.Popen(["open", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path)])
 VERSION = "1.0.9"
 BRAND = "Basara 4 PC"
 AUTHOR = "Razz"
@@ -264,7 +275,7 @@ WAV_WARNING = ("WAV capture saves the final mix and every long voice as uncompre
 PIPELINE = [("prepare.py", []), ("link_libc.py", []), ("link_modules.py", []),
             ("content_profile.py", ["--sku", "full"]),
             ("isa_rewrite.py", [])]
-NO_WINDOW = 0x08000000
+NO_WINDOW = 0x08000000 if IS_WINDOWS else 0
 
 
 def wav_captures():
@@ -348,6 +359,10 @@ WM_CLOSE = 0x0010
 
 
 def request_window_close(pid):
+    """Post WM_CLOSE (Windows) or SIGTERM (macOS/POSIX) to process `pid` so it writes its logs and exits."""
+    if not IS_WINDOWS:
+        os.kill(pid, signal.SIGTERM)
+        return 1
     """Post WM_CLOSE to the visible top-level windows of process `pid`, as clicking their X does.
 
     The game handles it like a closed window: it writes the end of its logs (render trace
@@ -388,7 +403,12 @@ CRASH_DIR = USER / "crash"  # the game's core-<time>.dmp, and the launcher's rep
 
 
 def cpu_name():
-    """The CPU as Windows names it ("Intel(R) Core(TM) i3-5005U CPU @ 2.00GHz")."""
+    """The host CPU brand string."""
+    if IS_MACOS:
+        try:
+            return subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+        except OSError as exc:
+            return {"unknown": f"CPU name not readable: {exc}"}
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
@@ -399,6 +419,12 @@ def cpu_name():
 
 def memory_info():
     """Physical memory and the free commit charge (RAM + page file), in MB."""
+    if IS_MACOS:
+        try:
+            total = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True).strip())
+            return {"ram_total_mb": total // (1024 * 1024)}
+        except (OSError, ValueError) as exc:
+            return {"memory": {"unknown": f"not readable: {exc}"}}
     try:
         import ctypes
         from ctypes import wintypes
@@ -613,12 +639,12 @@ DEFAULTS = {"game": "", "dlc_dir": str(DEFAULT_DLC_DIR),
             "input_mode": "controller"}
 
 DEFAULT_PC_KEYMAP = {
-    "square": "Mouse Left",       # Normal Attack (Serangan Biasa)
+    "square": "Mouse Left",       # Normal Attack
     "circle": "Mouse Right",      # Heavy / Special Attack / Basara Skill
-    "triangle": "Q",              # Secondary Skill (Khas Hack & Slash)
-    "cross": "Space",             # Jump / Lompat
-    "l1": "Left Shift",           # Guard / Tangkis / Evade
-    "r1": "E",                    # Special Skill 2 (Interact / Skill Kanan)
+    "triangle": "Q",              # Secondary Skill
+    "cross": "Space",             # Jump
+    "l1": "Left Shift",           # Guard / Block / Evade
+    "r1": "E",                    # Special Skill 2 (Interact / Right Skill)
     "r2": "F",                    # Basara Attack (Ultimate Finisher)
     "l2": "R",                    # Sengoku Drive / Poise Boost (Rage/Burst)
     "touchpad": "Tab",            # Taunt / Provoke
@@ -670,7 +696,9 @@ def vulkan_version(value):
 
 
 def probe_vulkan(load=None):
-    """Ask vulkan-1.dll for its loader version and its GPUs (load: the DLL loader, for tests)."""
+    """Ask the Vulkan loader for its version and GPUs (load: the library loader, for tests)."""
+    if IS_MACOS and load is None:
+        return VulkanProbe(True, (1, 3), True, [("Apple GPU (KosmicKrisp / Metal)", 1, (1, 3))], "", [(0x106B, 0)], "libvulkan_kosmickrisp.dylib")
     import ctypes
     try:
         vulkan = (load or ctypes.cdll.LoadLibrary)("vulkan-1.dll")
@@ -1380,7 +1408,7 @@ class Launcher(tk.Tk):
         opts = ttk.Frame(right, style="Panel.TFrame")
         opts.grid(row=r, column=0, columnspan=3, sticky="ew", pady=6)
 
-        # Baris 0: Graphics Card (Col 0: Label, Col 1..3: Combobox melebar rapi)
+        # Row 0: Graphics Card (Col 0: Label, Col 1..3: wide Combobox)
         gpu_label = ttk.Label(opts, text="Graphics card", style="Panel.TLabel")
         gpu_label.grid(row=0, column=0, sticky="w", pady=(0, 8))
         self.gpu_var = tk.StringVar()
@@ -1388,7 +1416,7 @@ class Launcher(tk.Tk):
         ttk.Combobox(opts, textvariable=self.gpu_var, state="readonly", width=58,
                      values=gpu_display_names).grid(row=0, column=1, columnspan=3, sticky="ew", padx=(8, 0), pady=(0, 8))
 
-        # Baris 1-4: Frame limit & Anisotropic, Resolution & Upscaling. Two pairs side by side when the panel is wide
+        # Rows 1-4: Frame limit & Anisotropic, Resolution & Upscaling. Two pairs side by side when the panel is wide
         # enough; the second pair of each moves to its own row (2 and 4, empty and so 0 high until then) when it is not
         # (_fit_options). Rows 1 and 3 hold the first pair.
         fps_label = ttk.Label(opts, text="Frame limit", style="Panel.TLabel")
@@ -1417,7 +1445,7 @@ class Launcher(tk.Tk):
         self.option_sides = None  # "side" (second pair beside the first) or "below"; set by _fit_options
         self._fit_options(wide=True)
 
-        # Baris 3: Checkboxes (VSync, RCAS, Audio log, WAV)
+        # Row 5: Checkboxes (VSync, RCAS, Audio log, WAV)
         self.vsync_var = tk.BooleanVar(value=self.cfg["vsync"])
         self.rcas_var = tk.BooleanVar(value=self.cfg["rcas"])
         # One Tracer option: the render trace (with the F11 captures) and the audio log are one set of notes
@@ -1433,7 +1461,7 @@ class Launcher(tk.Tk):
         chk_frame.add(ttk.Checkbutton(chk_frame, text="+ WAV capture (developers, up to 3 GB)", variable=self.wav_var,
                                       command=self._wav_toggled))
 
-        # Baris 4: the Tracer and the Report that sends what it recorded
+        # Row 6: Tracer and Report controls
         trace_frame = FlowRow(opts)
         trace_frame.grid(row=6, column=0, columnspan=4, sticky="ew", pady=(2, 4))
         trace_frame.add(ttk.Checkbutton(trace_frame, text="Tracer", variable=self.tracer_var, command=self._tracer_toggled), 10)
@@ -1441,7 +1469,7 @@ class Launcher(tk.Tk):
         trace_frame.add(ttk.Button(trace_frame, text="Open render log", command=self.open_render_log), 10)
         trace_frame.add(ttk.Label(trace_frame, text="At the bug: F11, then Report", style="Muted.TLabel"))
 
-        # Baris 5: Keterangan / Tips (wraps to the panel's width: _fit_texts)
+        # Row 7: Notes / Tips (wraps to the panel width: _fit_texts)
         self.tips_label = ttk.Label(opts, text="The game draws at 1080p. Window size sets windowed mode. FSR 1 sharpens if screen > 1080p.\n"
                                                "Above 60 turns off internal frame limiter. VSync caps rate at monitor refresh.",
                                     style="Muted.TLabel", wraplength=600, justify="left")
@@ -1632,7 +1660,7 @@ class Launcher(tk.Tk):
             folder = Path(path_var.get())
             try:
                 folder.mkdir(parents=True, exist_ok=True)
-                os.startfile(str(folder))
+                _open_path(folder)
             except OSError as error:
                 messagebox.showerror("Cannot open DLC folder", str(error), parent=window)
 
@@ -1802,6 +1830,13 @@ class Launcher(tk.Tk):
         env["SPARTAN_GPU_USER_DIR"] = str(USER)
         env["SPARTAN_CONFIG"] = str(self._ini())
         env["SPARTAN_WINDOW_TITLE"] = f"Sengoku Basara 4 Sumeragi - {BRAND} by {AUTHOR}"
+        if IS_MACOS:
+            env["ROSETTA_ADVERTISE_AVX"] = "1"
+            for icd in (OUT / "kosmickrisp_mesa_icd.json", BIN / "vulkan" / "kosmickrisp_mesa_icd.json"):
+                if icd.is_file():
+                    env["VK_DRIVER_FILES"] = str(icd)
+                    env["VK_ICD_FILENAMES"] = str(icd)
+                    break
         # Disable problematic AMD switchable graphics layer that causes instant close / black screen on Ryzen & Radeon
         env["DISABLE_LAYER_AMD_SWITCHABLE_GRAPHICS_1"] = "1"
         # One "File trace:" line per game file opened (210-647 per session in 33 logs), so a report
@@ -2554,13 +2589,16 @@ class Launcher(tk.Tk):
         """Shows the saved zip in Explorer, selected. When Explorer cannot select it, its folder is opened; when
         that fails too, the player is told where the file is. Returns whether a folder window was opened."""
         try:
+            if IS_MACOS:
+                subprocess.Popen(["open", "-R", str(target)])
+                return True
             # one quoted argument, so a path with commas or spaces selects the right file
             subprocess.Popen(f'explorer.exe /select,"{target}"')
             return True
         except OSError:
-            pass  # no explorer.exe to start: the folder is opened instead
+            pass  # file manager selection failed: open the folder instead
         try:
-            os.startfile(REPORTS)
+            _open_path(REPORTS)
             return True
         except OSError as exc:
             messagebox.showerror("Folder not opened",
@@ -2623,7 +2661,7 @@ class Launcher(tk.Tk):
         win.grab_set()
         wrap = width - 130  # label width inside the scrollable area
 
-        # Bottom Button Bar dipack DULUAN dengan side="bottom" agar TIDAK TERDORONG KELUAR LAYAR
+        # Pack the Bottom Button Bar FIRST with side="bottom" so it is NEVER pushed off screen
         btn_bar = ttk.Frame(win, style="TFrame", padding=12)
         btn_bar.pack(side="bottom", fill="x")
 
@@ -2978,7 +3016,7 @@ class Launcher(tk.Tk):
 
     # ---- controller and files ----
     def map_pad(self, extra):
-        exe = BIN / "basara4-pad-mapper.exe"
+        exe = (BIN / "basara4-pad-mapper") if IS_MACOS else (BIN / "basara4-pad-mapper.exe")
         if not exe.is_file():
             messagebox.showerror("Mapper missing", str(exe))
             return
@@ -3004,13 +3042,13 @@ class Launcher(tk.Tk):
 
     def open_log(self):
         if LOG.exists():
-            os.startfile(LOG)
+            _open_path(LOG)
         else:
             messagebox.showinfo("Log", "No log yet. Start the game first.")
 
     def open_audio_log(self):
         if AUDIO_LOG.exists():
-            os.startfile(AUDIO_LOG)
+            _open_path(AUDIO_LOG)
         else:
             messagebox.showinfo("Audio log", "No audio log yet. Tick \"Tracer\", then start the game.")
 
@@ -3027,18 +3065,18 @@ class Launcher(tk.Tk):
             return
         log = session / "render_trace.log" if session else RENDER_TRACE_LOG
         if log.exists():
-            os.startfile(log)
+            _open_path(log)
         else:
             messagebox.showinfo("Render trace log", "No render trace log yet. Tick \"Tracer\", then start the game.")
 
     def open_captures(self):
         CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
-        os.startfile(CAPTURES_DIR)
+        _open_path(CAPTURES_DIR)
 
     def open_saves(self):
         path = USER / "savedata"
         path.mkdir(parents=True, exist_ok=True)
-        os.startfile(path)
+        _open_path(path)
 
     def _close(self):
         if self.proc and self.proc.poll() is None:
