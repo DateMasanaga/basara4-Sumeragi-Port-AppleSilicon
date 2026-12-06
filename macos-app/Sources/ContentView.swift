@@ -13,31 +13,37 @@ struct ContentView: View {
 
     var body: some View {
         let t = engine.l10n
-        ZStack {
-            // Atmospheric background
-            BasaraTheme.bg.ignoresSafeArea()
-            if let bg = engine.backdropImage {
-                Image(nsImage: bg)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 18)
-                    .opacity(0.22)
-                    .ignoresSafeArea()
-                LinearGradient(
-                    colors: [BasaraTheme.bg.opacity(0.55), BasaraTheme.bg.opacity(0.92)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-            }
+        HStack(spacing: 16) {
+            leftSidebar(t: t)
+                .frame(width: 284)
 
-            HStack(spacing: 16) {
-                leftSidebar(t: t)
-                    .frame(width: 288)
-
-                rightSettings(t: t)
+            rightSettings(t: t)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            GeometryReader { proxy in
+                ZStack {
+                    BasaraTheme.bg
+                    if let bg = engine.backdropImage {
+                        Image(nsImage: bg)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .clipped()
+                            .blur(radius: 18)
+                            .opacity(0.22)
+                        LinearGradient(
+                            colors: [BasaraTheme.bg.opacity(0.55), BasaraTheme.bg.opacity(0.92)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            .padding(18)
+            .ignoresSafeArea()
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showCheats) { CheatsSheet(engine: engine) }
@@ -96,7 +102,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .frame(width: 214, height: 214)
+            .frame(width: 200, height: 200)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -512,16 +518,18 @@ struct ContentView: View {
         selection: Binding<T>,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(label)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundColor(BasaraTheme.muted)
             Picker("", selection: selection) {
                 content()
             }
+            .pickerStyle(.menu)
             .labelsHidden()
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

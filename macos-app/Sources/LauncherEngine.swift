@@ -44,7 +44,7 @@ struct ImportInspection {
 
 @MainActor
 final class LauncherEngine: ObservableObject {
-    static let version = "1.1.0"
+    static let version = "1.1.1"
     static let appSupportName = "Sengoku Basara 4 Sumeragi"
 
     // MARK: - Published UI State

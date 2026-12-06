@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 APP_NAME="Sengoku Basara 4 Sumeragi"
 EXEC_NAME="SengokuBasara4Launcher"
-VERSION="1.1.0"
+VERSION="1.1.1"
 APP_OUT="$REPO_ROOT/$APP_NAME.app"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
