@@ -92,10 +92,9 @@ def explain_hardware_crash(exit_code, detected_errors, tail_context):
 
     if "error_commitment_limit" in low or "error 1455" in low or "cannot create" in low and "guest memory" in low:
         hints.append(
-            "💾 Windows Virtual Memory (RAM / Page File) Ran Out [Error 1455]:\n"
-            "RAM plus the Windows page file is not enough to allocate the game's memory.\n"
-            "👉 Fix: open Windows Settings -> Advanced System Settings -> Performance -> Advanced -> Virtual Memory, "
-            "tick 'Automatically manage paging file size for all drives', close heavy apps (Chrome/Discord), then restart the PC."
+            "💾 系统内存/虚拟内存不足 [错误 1455]：\n"
+            "可用内存不足以分配游戏运行所需的内存空间。\n"
+            "👉 建议：关闭占用内存较大的程序后重试。"
         )
 
     if ("erroroutofdevicememory" in low or "vk_error_out_of_device_memory" in low or
@@ -103,10 +102,9 @@ def explain_hardware_crash(exit_code, detected_errors, tail_context):
             "failed allocating image" in low or "failed allocating buffer" in low or
             "failed allocating texture" in low):
         hints.append(
-            "🎮 Not Enough Graphics Memory (VRAM / Shared GPU Memory):\n"
-            "The GPU ran out of VRAM or system memory while loading textures/buffers.\n"
-            "👉 Fix: lower Resolution in the launcher to 540p or 720p, turn the Upscaler Off, "
-            "and close other apps that use GPU acceleration."
+            "🎮 显存或共享图形内存不足：\n"
+            "加载纹理或缓冲区时 GPU 内存耗尽。\n"
+            "👉 建议：在启动器中将分辨率降低至 540p 或 720p，关闭超分辨率，并关闭其他占用 GPU 的程序。"
         )
 
     if ("required vulkan extension unavailable" in low or
@@ -116,67 +114,60 @@ def explain_hardware_crash(exit_code, detected_errors, tail_context):
             "failed to create vulkan logical device" in low or
             "unable to find a suitable physical device" in low):
         hints.append(
-            "⚠️ Graphics Card (GPU) or Driver Does Not Support Vulkan 1.3 Yet:\n"
-            "The selected GPU lacks the Vulkan 1.3 features the game needs to render.\n"
-            "👉 Fix: update the graphics driver (Intel / AMD Adrenalin / NVIDIA GeForce) to the latest version. "
-            "If the laptop/PC has 2 GPUs, choose the dedicated GPU (NVIDIA/AMD) in the launcher's GPU menu."
+            "⚠️ 显卡或驱动不支持 Vulkan 1.3：\n"
+            "所选 GPU 缺少游戏渲染所需的 Vulkan 1.3 特性。\n"
+            "👉 建议：更新显卡驱动，或在启动器显卡菜单中切换到支持的 GPU。"
         )
 
     if "device lost" in low or "eerrordevicelost" in low or "vk_error_device_lost" in low:
         hints.append(
-            "🔌 Graphics Card Connection Lost (GPU Device Lost / Driver Timeout):\n"
-            "The GPU driver stopped responding because of heavy rendering load or an unstable driver.\n"
-            "👉 Fix: lower Resolution to 720p, turn the Upscaler off, and make sure the GPU driver is up to date."
+            "🔌 图形设备断开连接（GPU Device Lost / 驱动超时）：\n"
+            "由于渲染负载过高或驱动异常，GPU 驱动停止响应。\n"
+            "👉 建议：将分辨率降至 720p 并关闭超分辨率后重试。"
         )
 
     if "failed to create graphics pipeline" in low or "failed to create compute pipeline" in low:
         hints.append(
-            "🛠️ Vulkan Shader / Pipeline Compilation Failed:\n"
-            "The GPU driver failed to compile a graphics pipeline.\n"
-            "👉 Fix: update your GPU's Vulkan driver or turn off Async Shaders in the launcher."
+            "🛠️ Vulkan 着色器/管线编译失败：\n"
+            "GPU 驱动无法编译所需的图形管线。\n"
+            "👉 建议：检查 Vulkan 驱动或尝试调整画面选项。"
         )
 
     if "missing movbe, bmi1, lzcnt" in low or "no rewrite table matches" in low:
         hints.append(
-            "🖥️ CPU Instructions (x86-64-v3 / AVX2 / BMI1) Do Not Match:\n"
-            "The processor needs an instruction translation table (isa-rewrite.bin).\n"
-            "👉 Fix: click 'Re-prepare' at the bottom of the launcher so isa-rewrite.bin is made again."
+            "🖥️ CPU 指令集不匹配：\n"
+            "处理器需要指令重写表（isa-rewrite.bin）。\n"
+            "👉 建议：重新准备游戏镜像以重新生成 isa-rewrite.bin。"
         )
 
     if not hints:
         if code_u32 == 0xC0000409:
             hints.append(
-                "💥 Graphics Driver Crash / System Memory Limit (Exit Code 0xC0000409):\n"
-                "Windows or the GPU driver force-stopped the process (common on PCs with 8 GB RAM or an iGPU such as "
-                "Intel UHD / AMD Radeon Graphics when system memory/VRAM is full or a driver feature is not supported).\n"
-                "👉 Fix: use Resolution 540p or 720p, turn the Upscaler Off, enable the Windows Paging File (Virtual Memory), "
-                "and update your graphics driver."
+                "💥 图形驱动崩溃或系统内存达上限（退出码 0xC0000409）：\n"
+                "系统或显卡驱动强制终止了进程。\n"
+                "👉 建议：将分辨率调至 540p 或 720p，关闭超分辨率后重试。"
             )
         elif code_u32 == 0xC0000005:
             hints.append(
-                "💥 Memory Access Violation (0xC0000005):\n"
-                "A memory access conflict happened in the GPU driver or the game data.\n"
-                "👉 Fix: lower Resolution to 720p, make sure the GPU driver is up to date, or click 'Re-prepare' if the eboot file was changed."
+                "💥 内存访问冲突（0xC0000005）：\n"
+                "显卡驱动或游戏数据发生了内存访问异常。\n"
+                "👉 建议：降低分辨率至 720p，或检查游戏文件是否完整。"
             )
         elif code_u32 == 0x17:
             hints.append(
-                "⚠️ GPU Initialization / Assertion Failure (Exit Code 0x17):\n"
-                "The Vulkan renderer stopped because a GPU/VRAM resource limit or a driver feature was not met.\n"
-                "👉 Fix: lower Resolution to 540p/720p, turn the Upscaler off, and check your GPU's Vulkan driver."
+                "⚠️ GPU 初始化或断言失败（退出码 0x17）：\n"
+                "Vulkan 渲染器因资源限制或驱动特性不满足而中止。\n"
+                "👉 建议：将分辨率调至 540p/720p，关闭超分辨率，并检查 Vulkan 驱动状态。"
             )
         elif code_u32 == 0xC0000139:
             hints.append(
-                "🧩 Vulkan Not Found or Too Old (Exit Code 0xC0000139):\n"
-                "Windows could not load the game because the PC's Vulkan components are missing or too old.\n"
-                "👉 Fix: update the graphics driver (NVIDIA / AMD / Intel), then start again. If the PC has "
-                "old graphics without Vulkan support, the game cannot run on this PC yet."
+                "🧩 未找到 Vulkan 或版本过旧（退出码 0xC0000139）：\n"
+                "缺少游戏所需的 Vulkan 组件或版本过低。"
             )
         elif code_u32 == 0xC0000135:
             hints.append(
-                "📁 Game Files Incomplete (Exit Code 0xC0000135):\n"
-                "Windows could not find one of the files the game needs.\n"
-                "👉 Fix: extract the port ZIP (not the game files) completely into a new folder, and make sure the "
-                "antivirus did not quarantine any file in it."
+                "📁 游戏运行库文件不完整（退出码 0xC0000135）：\n"
+                "未能找到游戏所需的依赖文件，请检查文件是否被误删。"
             )
 
     return hints
@@ -268,10 +259,9 @@ STAMP = OUT / "prepared.json"
 DEFAULT_DLC_DIR = ROOT.parent / "DLC"
 if not DEFAULT_DLC_DIR.is_dir():
     DEFAULT_DLC_DIR = USER / "dlc"
-WAV_WARNING = ("WAV capture saves the final mix and every long voice as uncompressed audio in user\\audio_wav: about 70 MB per "
-               "minute, up to 3 GB for one session.\n\nUse it only to find an audio problem, and delete the files afterwards.\n\n"
-               "It applies to the next game start only and switches itself off after that. It also turns on the audio debug "
-               "log. Turn it on?")
+WAV_WARNING = ("开启 WAV 音频录制后，游戏会将最终混音与长语音以无损格式保存到 user/audio_wav 目录："
+               "每分钟约占 70 MB，单次会话最高可达 3 GB。\n\n仅在排查音频问题时启用，排查完毕请及时删除相关文件。\n\n"
+               "该选项仅对下一次启动生效，之后会自动关闭，同时会开启音频调试日志。确认启用吗？")
 PIPELINE = [("prepare.py", []), ("link_libc.py", []), ("link_modules.py", []),
             ("content_profile.py", ["--sku", "full"]),
             ("isa_rewrite.py", [])]
@@ -658,22 +648,22 @@ DEFAULT_PC_KEYMAP = {
 }
 
 ACTION_DESCRIPTIONS = [
-    ("square", "Normal Attack", "Square"),
-    ("triangle", "Special Skill 1 (Main Skill)", "Triangle"),
-    ("cross", "Jump", "Cross"),
-    ("circle", "Basara Attack (Ultimate)", "Circle"),
-    ("l1", "Guard / Block / Dash", "L1"),
-    ("r1", "Special Skill 2 (Extra Skill)", "R1"),
-    ("r2", "Special Skill 3 (Character Skill)", "R2"),
-    ("l2", "Sengoku Drive / Boost", "L2"),
-    ("touchpad", "Taunt / Provoke", "Touchpad / Tab"),
-    ("options", "Pause / In-Game Menu", "Options / Enter"),
-    ("up", "D-Pad Up (Navigate / Command)", "D-Pad Up"),
-    ("down", "D-Pad Down (Navigate / Command)", "D-Pad Down"),
-    ("left", "D-Pad Left (Navigate / Command)", "D-Pad Left"),
-    ("right", "D-Pad Right (Navigate / Command)", "D-Pad Right"),
-    ("l3", "L3 Action", "L3"),
-    ("r3", "R3 Action / Lock-on", "R3"),
+    ("square", "普通攻击", "方块 □"),
+    ("triangle", "固有技 1（主要技能）", "三角 △"),
+    ("cross", "跳跃", "叉号 ×"),
+    ("circle", "BASARA 技（奥义）", "圆圈 ○"),
+    ("l1", "防御 / 回避 / 冲刺", "L1"),
+    ("r1", "固有技 2（附加技能）", "R1"),
+    ("r2", "固有奥义 / 角色固有动作", "R2"),
+    ("l2", "战国创世 / 粹之至（爆发）", "L2"),
+    ("touchpad", "挑衅", "触摸板 / Tab"),
+    ("options", "暂停 / 游戏内菜单", "Options / Enter"),
+    ("up", "十字键 上（指令 / 导航）", "十字键 上"),
+    ("down", "十字键 下（指令 / 导航）", "十字键 下"),
+    ("left", "十字键 左（指令 / 导航）", "十字键 左"),
+    ("right", "十字键 右（指令 / 导航）", "十字键 右"),
+    ("l3", "L3 按键", "L3"),
+    ("r3", "R3 按键 / 锁定目标", "R3"),
 ]
 
 
@@ -810,10 +800,10 @@ def driver_version_text(vendor, raw):
 
 def gpu_choices(probe):
     """The Graphics card list: Auto, then each GPU as (index, display_name, is_discrete)."""
-    gpus = [(-1, "Auto (Prefer discrete GPU)", True)]
+    gpus = [(-1, "自动（优先独立显卡）", True)]
     for i, (name, kind, _api) in enumerate(probe.devices):
         is_disc = (kind == 2)
-        kind_tag = "dGPU" if is_disc else ("iGPU" if kind == 1 else "GPU")
+        kind_tag = "独显" if is_disc else ("集显" if kind == 1 else "GPU")
         gpus.append((i, f"GPU {i}: {name} ({kind_tag})", is_disc))
     return gpus
 
@@ -835,13 +825,11 @@ SCREEN_KEEP_FREE = (40, 90)
 
 def report_saved_text(name):
     """What the player reads after Save report: where the zip is and how to post it."""
-    return (f"The report was saved as {name}.\n"
-            f"You can find it next to the launcher in user\\reports\\{name}\n\n"
-            "The file is shown in a folder window. To report the problem, press Open Discord: Discord opens in your "
-            "browser. Drag the file into your post on Discord.\n\n"
-            "It holds your PC specs, settings and logs. Your account and folder names are hidden.\n"
-            "The crash dump (.dmp) is not included because it can hold personal data. It stays in user\\crash. "
-            "Send it only when the team asks for it, in a private message (DM), never in a public place.")
+    return (f"诊断报告已保存为 {name}。\n"
+            f"文件位于启动器旁的 user/reports/{name}\n\n"
+            "已在访达中定位该文件。如需反馈问题，点击“打开 Discord”并在浏览器中将该压缩包拖入帖子即可。\n\n"
+            "报告包含硬件信息、配置和日志，账户名与路径已自动脱敏。\n"
+            "崩溃转储文件（.dmp）因可能包含隐私信息未被打包，仍保留在 user/crash 目录中。")
 
 
 def crash_dialog_geometry(screen_width, screen_height):
@@ -948,27 +936,24 @@ def controller_icon(master, color):
 
 VULKAN = probe_vulkan()
 SYSTEM_GPUS = gpu_choices(VULKAN)
-DISPLAY_MODES = [("Windowed", "windowed"), ("Borderless fullscreen", "borderless"),
-                 ("Exclusive fullscreen", "fullscreen")]
-FPS_LIMITS = [("60 (game default)", 60), ("90", 90), ("120", 120), ("144", 144), ("165", 165),
-              ("240", 240), ("Unlimited", 0)]
+DISPLAY_MODES = [("窗口化", "windowed"), ("无边框全屏", "borderless"),
+                 ("独占全屏", "fullscreen")]
+FPS_LIMITS = [("60（游戏默认）", 60), ("90", 90), ("120", 120), ("144", 144), ("165", 165),
+              ("240", 240), ("无限制", 0)]
 NATIVE_SIZE = (1920, 1080)
-# The Game section: Browse, Cheats and Manage DLC are one width (characters; the longest text, "Manage DLC…", is 11),
-# 8 px between the buttons, and the Add-ons row sits a little under the note about the game image.
 GAME_BUTTON_WIDTH = 12
 GAME_BUTTON_GAP = 8
 ADDONS_GAP = 13
-# The size shown is the render size (basara4_patches.RESOLUTION_SIZES), so the label always matches it.
 RESOLUTIONS = [
     (f"{w} x {h}  ({desc})", key)
-    for key, desc in (("360p", "360p - Ultra Potato"), ("480p", "480p - Super Potato"),
-                      ("540p", "540p - Potato Specs"), ("720p", "720p HD"), ("900p", "900p HD+"),
-                      ("native", "1080p Native"), ("1440p", "1440p 2K"), ("1800p", "1800p QHD+"),
-                      ("4K", "4K UHD"))
+    for key, desc in (("360p", "360p - 极低配置"), ("480p", "480p - 超低配置"),
+                      ("540p", "540p - 低配模式"), ("720p", "720p 高清"), ("900p", "900p 高清+"),
+                      ("native", "1080p 原生"), ("1440p", "1440p 2K"), ("1800p", "1800p QHD+"),
+                      ("4K", "4K 超高清"))
     for w, h in [basara4_patches.RESOLUTION_SIZES.get(key, NATIVE_SIZE)]
 ]
-UPSCALERS = [("Off  (plain scaling)", "off"), ("FSR 1  (sharper)", "fsr1")]
-ANISO = [("Off", 0), ("2x", 2), ("4x", 4), ("8x", 8), ("16x", 16)]
+UPSCALERS = [("关闭（普通缩放）", "off"), ("FSR 1（更锐利）", "fsr1")]
+ANISO = [("关闭", 0), ("2x", 2), ("4x", 4), ("8x", 8), ("16x", 16)]
 BG, PANEL, FG, MUTED, GOLD, RED = "#12100e", "#1c1916", "#eadfcb", "#8d8374", "#c9a24a", "#9c2b24"
 RAZZ = "#e0526a"  # the accent of the by-Razz mark
 
@@ -1227,7 +1212,7 @@ class Launcher(tk.Tk):
         self.busy = False
         self.pending = None
         self.play_now = play_now
-        self.title(f"Sengoku Basara 4 Sumeragi  \u00b7  {BRAND} by {AUTHOR}")
+        self.title(f"战国BASARA4 皇  \u00b7  {BRAND} by {AUTHOR}")
         self.configure(bg=BG)
         self.geometry("1060x685")
         self.minsize(1020, 650)
@@ -1326,12 +1311,12 @@ class Launcher(tk.Tk):
         left.grid(row=0, column=0, sticky="ns", padx=(16, 14), pady=16)
         if self.cover:
             tk.Label(left, image=self.cover, bd=0, bg=PANEL).pack()
-        ttk.Label(left, text="戦国BASARA4 皇", style="Head.TLabel").pack(pady=(12, 0))
+        ttk.Label(left, text="战国BASARA4 皇", style="Head.TLabel").pack(pady=(12, 0))
         ttk.Label(left, text="Sengoku Basara 4 Sumeragi", style="Panel.TLabel").pack()
         ttk.Label(left, text="CUSA01159", style="Muted.TLabel").pack()
-        self.status = ttk.Label(left, text="Ready", style="Muted.TLabel", wraplength=220)
+        self.status = ttk.Label(left, text="就绪", style="Muted.TLabel", wraplength=220)
         self.status.pack(pady=(14, 4))
-        self.play = ttk.Button(left, text="PLAY", style="Play.TButton", command=self.on_play)
+        self.play = ttk.Button(left, text="开始游戏", style="Play.TButton", command=self.on_play)
         self.play.pack(fill="x", pady=(2, 6))
         self.user_stopped = False
         self.close_requested = False  # the game was asked to close (Stop game / closing the launcher)
@@ -1344,7 +1329,7 @@ class Launcher(tk.Tk):
         self.session_report_path = None
         self.session_started_at = None
         basara4_report.mark_unfinished(REPORTS)  # sessions whose launcher closed before their game ended
-        self.stop = ttk.Button(left, text="Stop game", command=self.on_stop, state="disabled")
+        self.stop = ttk.Button(left, text="停止游戏", command=self.on_stop, state="disabled")
         self.stop.pack(fill="x")
         mark = ttk.Frame(left, style="Panel.TFrame")
         mark.pack(side="bottom", pady=(18, 0))
@@ -1356,8 +1341,8 @@ class Launcher(tk.Tk):
 
         btn_row = ttk.Frame(left, style="Panel.TFrame")
         btn_row.pack(side="bottom", fill="x", pady=(10, 0))
-        ttk.Button(btn_row, text="Credits", command=self.show_credits).pack(side="left", fill="x", expand=True, padx=(0, 2))
-        ttk.Button(btn_row, text="Check Update", command=self.check_update_manual).pack(side="right", fill="x", expand=True, padx=(2, 0))
+        ttk.Button(btn_row, text="致谢与社区", command=self.show_credits).pack(side="left", fill="x", expand=True, padx=(0, 2))
+        ttk.Button(btn_row, text="检查更新", command=self.check_update_manual).pack(side="right", fill="x", expand=True, padx=(2, 0))
 
         # The settings panel scrolls when it is taller than the window, and its lines wrap when it is narrower than
         # they are (the Windows scale makes buttons and text bigger); the PLAY button and the left panel stay put.
@@ -1366,37 +1351,31 @@ class Launcher(tk.Tk):
         right = self.right_panel.body
         right.columnconfigure(1, weight=1)
         r = 0
-        ttk.Label(right, text="Game", style="Head.TLabel").grid(row=r, column=0, columnspan=3, sticky="w")
+        ttk.Label(right, text="游戏设置", style="Head.TLabel").grid(row=r, column=0, columnspan=3, sticky="w")
         r += 1
         self.game_var = tk.StringVar(value=self.cfg["game"])
         self.game_var.trace_add("write", lambda *_: self._refresh_image_label())
-        self.folder_label = ttk.Label(right, text="Game folder", style="Panel.TLabel")
+        self.folder_label = ttk.Label(right, text="游戏目录", style="Panel.TLabel")
         self.folder_label.grid(row=r, column=0, sticky="w", pady=4)
         ttk.Entry(right, textvariable=self.game_var).grid(row=r, column=1, sticky="ew", padx=8)
-        # Browse, Cheats and Manage DLC are one size (a width in characters, so it follows the font and the Windows
-        # scale): the three read as one group
-        self.browse_button = ttk.Button(right, text="Browse…", width=GAME_BUTTON_WIDTH, command=self._browse)
+        self.browse_button = ttk.Button(right, text="浏览…", width=GAME_BUTTON_WIDTH, command=self._browse)
         self.browse_button.grid(row=r, column=2)
         r += 1
-        # justify left: the note wraps to the width of the column (_fit_texts) instead of running past the Browse column
         self.image_label = ttk.Label(right, text="", style="Muted.TLabel", justify="left")
         self.image_label.grid(row=r, column=1, columnspan=2, sticky="w", padx=8)
         r += 1
-        # What belongs to the game besides its folder: its own row under the folder and its note, labelled in the
-        # label column, the buttons starting where the folder entry starts. Cheats and Manage DLC used to sit in the
-        # heading row, right above Browse.
-        self.addons_label = ttk.Label(right, text="Add-ons", style="Panel.TLabel")
+        self.addons_label = ttk.Label(right, text="扩展内容", style="Panel.TLabel")
         self.addons_label.grid(row=r, column=0, sticky="w", pady=(ADDONS_GAP, 0))
         game_tools = ttk.Frame(right, style="Panel.TFrame")
         game_tools.grid(row=r, column=1, columnspan=2, sticky="w", padx=8, pady=(ADDONS_GAP, 0))
-        ttk.Button(game_tools, text="Cheats…", width=GAME_BUTTON_WIDTH, command=self.open_cheats_manager).pack(
+        ttk.Button(game_tools, text="作弊选项…", width=GAME_BUTTON_WIDTH, command=self.open_cheats_manager).pack(
             side="left", padx=(0, GAME_BUTTON_GAP))
-        ttk.Button(game_tools, text="Manage DLC…", width=GAME_BUTTON_WIDTH, command=self.open_dlc_manager).pack(side="left")
+        ttk.Button(game_tools, text="DLC 管理…", width=GAME_BUTTON_WIDTH, command=self.open_dlc_manager).pack(side="left")
         r += 1
 
         ttk.Separator(right).grid(row=r, column=0, columnspan=3, sticky="ew", pady=12)
         r += 1
-        ttk.Label(right, text="Display", style="Head.TLabel").grid(row=r, column=0, columnspan=3, sticky="w")
+        ttk.Label(right, text="画面与显示", style="Head.TLabel").grid(row=r, column=0, columnspan=3, sticky="w")
         r += 1
         self.mode_var = tk.StringVar(value=self.cfg["display_mode"])
         modes = FlowRow(right)
@@ -1409,34 +1388,31 @@ class Launcher(tk.Tk):
         opts.grid(row=r, column=0, columnspan=3, sticky="ew", pady=6)
 
         # Row 0: Graphics Card (Col 0: Label, Col 1..3: wide Combobox)
-        gpu_label = ttk.Label(opts, text="Graphics card", style="Panel.TLabel")
+        gpu_label = ttk.Label(opts, text="图形处理器", style="Panel.TLabel")
         gpu_label.grid(row=0, column=0, sticky="w", pady=(0, 8))
         self.gpu_var = tk.StringVar()
         gpu_display_names = [name for _, name, _ in SYSTEM_GPUS]
         ttk.Combobox(opts, textvariable=self.gpu_var, state="readonly", width=58,
                      values=gpu_display_names).grid(row=0, column=1, columnspan=3, sticky="ew", padx=(8, 0), pady=(0, 8))
 
-        # Rows 1-4: Frame limit & Anisotropic, Resolution & Upscaling. Two pairs side by side when the panel is wide
-        # enough; the second pair of each moves to its own row (2 and 4, empty and so 0 high until then) when it is not
-        # (_fit_options). Rows 1 and 3 hold the first pair.
-        fps_label = ttk.Label(opts, text="Frame limit", style="Panel.TLabel")
+        fps_label = ttk.Label(opts, text="帧率上限", style="Panel.TLabel")
         fps_label.grid(row=1, column=0, sticky="w", pady=4)
         self.fps_var = tk.StringVar()
         fps_combo = ttk.Combobox(opts, textvariable=self.fps_var, state="readonly", width=31,
                                  values=[n for n, _ in FPS_LIMITS])
         fps_combo.grid(row=1, column=1, sticky="w", padx=(8, 16), pady=4)
-        aniso_label = ttk.Label(opts, text="Anisotropic", style="Panel.TLabel")
+        aniso_label = ttk.Label(opts, text="各向异性过滤", style="Panel.TLabel")
         self.aniso_var = tk.StringVar()
         aniso_combo = ttk.Combobox(opts, textvariable=self.aniso_var, state="readonly", width=18,
                                    values=[n for n, _ in ANISO])
 
-        res_label = ttk.Label(opts, text="Resolution", style="Panel.TLabel")
+        res_label = ttk.Label(opts, text="渲染分辨率", style="Panel.TLabel")
         res_label.grid(row=3, column=0, sticky="w", pady=4)
         self.res_var = tk.StringVar()
         res_combo = ttk.Combobox(opts, textvariable=self.res_var, state="readonly", width=31,
                                  values=[n for n, _ in RESOLUTIONS])
         res_combo.grid(row=3, column=1, sticky="w", padx=(8, 16), pady=4)
-        up_label = ttk.Label(opts, text="Upscaling", style="Panel.TLabel")
+        up_label = ttk.Label(opts, text="超分辨率", style="Panel.TLabel")
         self.up_var = tk.StringVar()
         up_combo = ttk.Combobox(opts, textvariable=self.up_var, state="readonly", width=18,
                                 values=[n for n, _ in UPSCALERS])
@@ -1448,72 +1424,68 @@ class Launcher(tk.Tk):
         # Row 5: Checkboxes (VSync, RCAS, Audio log, WAV)
         self.vsync_var = tk.BooleanVar(value=self.cfg["vsync"])
         self.rcas_var = tk.BooleanVar(value=self.cfg["rcas"])
-        # One Tracer option: the render trace (with the F11 captures) and the audio log are one set of notes
-        # about a session. It is kept as the two settings the game's environment reads (render_trace and
-        # audio_log), so a player who had either one on before keeps the Tracer on.
         self.tracer_var = tk.BooleanVar(value=bool(self.cfg.get("render_trace") or self.cfg.get("audio_log")))
         self.wav_var = tk.BooleanVar(value=False)
 
         chk_frame = FlowRow(opts)
         chk_frame.grid(row=5, column=0, columnspan=4, sticky="ew", pady=(8, 2))
-        chk_frame.add(ttk.Checkbutton(chk_frame, text="VSync", variable=self.vsync_var), 16)
-        chk_frame.add(ttk.Checkbutton(chk_frame, text="Sharpening (RCAS)", variable=self.rcas_var), 16)
-        chk_frame.add(ttk.Checkbutton(chk_frame, text="+ WAV capture (developers, up to 3 GB)", variable=self.wav_var,
+        chk_frame.add(ttk.Checkbutton(chk_frame, text="垂直同步 (VSync)", variable=self.vsync_var), 16)
+        chk_frame.add(ttk.Checkbutton(chk_frame, text="画面锐化 (RCAS)", variable=self.rcas_var), 16)
+        chk_frame.add(ttk.Checkbutton(chk_frame, text="+ WAV 音频录制（调试用，最大 3 GB）", variable=self.wav_var,
                                       command=self._wav_toggled))
 
         # Row 6: Tracer and Report controls
         trace_frame = FlowRow(opts)
         trace_frame.grid(row=6, column=0, columnspan=4, sticky="ew", pady=(2, 4))
-        trace_frame.add(ttk.Checkbutton(trace_frame, text="Tracer", variable=self.tracer_var, command=self._tracer_toggled), 10)
-        trace_frame.add(ttk.Button(trace_frame, text="Report", command=lambda: self.on_report()), 10)
-        trace_frame.add(ttk.Button(trace_frame, text="Open render log", command=self.open_render_log), 10)
-        trace_frame.add(ttk.Label(trace_frame, text="At the bug: F11, then Report", style="Muted.TLabel"))
+        trace_frame.add(ttk.Checkbutton(trace_frame, text="渲染追踪", variable=self.tracer_var, command=self._tracer_toggled), 10)
+        trace_frame.add(ttk.Button(trace_frame, text="生成报告", command=lambda: self.on_report()), 10)
+        trace_frame.add(ttk.Button(trace_frame, text="打开渲染日志", command=self.open_render_log), 10)
+        trace_frame.add(ttk.Label(trace_frame, text="遇错时按 F11 捕获，再点击生成报告", style="Muted.TLabel"))
 
         # Row 7: Notes / Tips (wraps to the panel width: _fit_texts)
-        self.tips_label = ttk.Label(opts, text="The game draws at 1080p. Window size sets windowed mode. FSR 1 sharpens if screen > 1080p.\n"
-                                               "Above 60 turns off internal frame limiter. VSync caps rate at monitor refresh.",
+        self.tips_label = ttk.Label(opts, text="游戏原生以 1080p 渲染。当屏幕大于 1080p 时，FSR 1 可提升锐度。\n"
+                                               "帧率上限高于 60 时会关闭游戏内锁帧；垂直同步会将帧率限制在显示器刷新率。",
                                     style="Muted.TLabel", wraplength=600, justify="left")
         self.tips_label.grid(row=7, column=0, columnspan=4, sticky="w", pady=(4, 0))
         r += 1
-        self.menu_label = ttk.Label(right, text="In-game menu: Insert, or R3 + L2 on the pad (it changes these too).",
+        self.menu_label = ttk.Label(right, text="游戏内设置菜单：按 Insert 键或手柄 R3 + L2（按 F8 或 R3 + R2 查看奖杯）。",
                                     style="Muted.TLabel", justify="left")
         self.menu_label.grid(row=r, column=0, columnspan=3, sticky="w", pady=(2, 0))
         r += 1
 
         ttk.Separator(right).grid(row=r, column=0, columnspan=3, sticky="ew", pady=12)
         r += 1
-        ttk.Label(right, text="Controller & Input", style="Head.TLabel").grid(
+        ttk.Label(right, text="手柄与输入", style="Head.TLabel").grid(
             row=r, column=0, columnspan=3, sticky="w")
         r += 1
 
         # Mode Input Bar: Radio selector Controller vs KBM Co-op
         input_mode_frame = FlowRow(right)
         input_mode_frame.grid(row=r, column=0, columnspan=3, sticky="ew", pady=(2, 6))
-        input_mode_frame.add(ttk.Label(input_mode_frame, text="Input Mode:", style="Panel.TLabel"), 10)
+        input_mode_frame.add(ttk.Label(input_mode_frame, text="输入模式：", style="Panel.TLabel"), 10)
         self.input_mode_var = tk.StringVar(value=self.cfg.get("input_mode", "controller"))
-        input_mode_frame.add(ttk.Radiobutton(input_mode_frame, text="🎮 Controller (Stick 1 = P1, Stick 2 = P2)",
+        input_mode_frame.add(ttk.Radiobutton(input_mode_frame, text="🎮 手柄模式（手柄 1 = P1，手柄 2 = P2）",
                                              value="controller", variable=self.input_mode_var), 14)
-        input_mode_frame.add(ttk.Radiobutton(input_mode_frame, text="⌨️ KBM Co-op (KBM = P1, Stick 1 = P2)",
+        input_mode_frame.add(ttk.Radiobutton(input_mode_frame, text="⌨️ 键鼠双人（键鼠 = P1，手柄 1 = P2）",
                                              value="kbm_coop", variable=self.input_mode_var))
         r += 1
 
         # Row 1 of tools
         tools1 = FlowRow(right)
         tools1.grid(row=r, column=0, columnspan=3, sticky="ew", pady=(4, 4))
-        tools1.add(ttk.Button(tools1, text="⌨️ Keyboard & Mouse Controls", command=self.open_keymap_ui), 8)
-        # One button: the Controller window has Map all, Map sticks only and Reset
+        tools1.add(ttk.Button(tools1, text="⌨️ 键盘与鼠标按键设置", command=self.open_keymap_ui), 8)
         self._pad_icon = controller_icon(self, FG)
-        tools1.add(ttk.Button(tools1, text="Controller Mapping", image=self._pad_icon, compound="left",
+        tools1.add(ttk.Button(tools1, text="手柄按键映射", image=self._pad_icon, compound="left",
                               command=lambda: self.map_pad([])))
         r += 1
 
         # Row 2 of tools
         tools2 = FlowRow(right)
         tools2.grid(row=r, column=0, columnspan=3, sticky="ew", pady=(0, 6))
-        tools2.add(ttk.Button(tools2, text="Open log", command=self.open_log), 6)
-        tools2.add(ttk.Button(tools2, text="Open audio log", command=self.open_audio_log), 6)
-        tools2.add(ttk.Button(tools2, text="Open captures", command=self.open_captures), 6)
-        tools2.add(ttk.Button(tools2, text="Open saves", command=self.open_saves))
+        tools2.add(ttk.Button(tools2, text="打开运行日志", command=self.open_log), 6)
+        tools2.add(ttk.Button(tools2, text="打开音频日志", command=self.open_audio_log), 6)
+        tools2.add(ttk.Button(tools2, text="打开截图/捕获", command=self.open_captures), 6)
+        tools2.add(ttk.Button(tools2, text="打开存档目录", command=self.open_saves))
         r += 1
         r += 1
         self.pad_label = ttk.Label(right, text="", style="Muted.TLabel", justify="left")
@@ -1570,7 +1542,7 @@ class Launcher(tk.Tk):
 
     def open_dlc_manager(self):
         window = tk.Toplevel(self)
-        window.title("Extracted Basara 4 DLC")
+        window.title("已解包的战国BASARA4 皇 DLC")
         window.geometry("920x480")
         window.minsize(720, 360)
         window.transient(self)
@@ -1580,7 +1552,7 @@ class Launcher(tk.Tk):
         frame.grid(row=0, column=0, sticky="nsew")
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(2, weight=1)
-        ttk.Label(frame, text="DLC folder", style="Head.TLabel").grid(row=0, column=0, sticky="w")
+        ttk.Label(frame, text="DLC 目录", style="Head.TLabel").grid(row=0, column=0, sticky="w")
         path_var = tk.StringVar(value=self.cfg.get("dlc_dir", str(DEFAULT_DLC_DIR)))
         path_entry = ttk.Entry(frame, textvariable=path_var, state="readonly")
         path_entry.grid(row=1, column=0, sticky="ew", pady=(8, 12))
@@ -1591,8 +1563,8 @@ class Launcher(tk.Tk):
         columns = ("folder", "title", "content_id", "status")
         table = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
         for column, heading, width in (
-                ("folder", "ENTITLEMENT", 180), ("title", "DLC", 220),
-                ("content_id", "CONTENT ID", 300), ("status", "STATUS", 180)):
+                ("folder", "目录名", 180), ("title", "DLC 名称", 220),
+                ("content_id", "内容 ID", 300), ("status", "状态", 180)):
             table.heading(column, text=heading)
             table.column(column, width=width, minwidth=100, stretch=column in ("title", "content_id"))
         scrollbar = ttk.Scrollbar(table_frame, orient="vertical", command=table.yview)
@@ -1608,10 +1580,10 @@ class Launcher(tk.Tk):
                 initial_dir = ROOT if ROOT.is_dir() else Path.home()
             try:
                 selected = filedialog.askdirectory(
-                    parent=self, title="Select the parent folder of extracted Basara 4 DLC",
+                    parent=self, title="选择存放已解包 DLC 的上级目录",
                     initialdir=str(initial_dir), mustexist=True)
             except (OSError, tk.TclError) as error:
-                messagebox.showerror("Cannot open folder picker", str(error), parent=self)
+                messagebox.showerror("无法打开目录选择器", str(error), parent=self)
                 return
             if not selected:
                 return
@@ -1632,7 +1604,7 @@ class Launcher(tk.Tk):
                         self.cfg["dlc_dir"] = previous
                     raise
             except (OSError, RuntimeError) as error:
-                messagebox.showerror("Cannot select DLC folder", str(error), parent=window)
+                messagebox.showerror("无法选择 DLC 目录", str(error), parent=window)
                 return
             path_var.set(self.cfg["dlc_dir"])
             refresh()
@@ -1642,19 +1614,19 @@ class Launcher(tk.Tk):
             try:
                 records = scan_extracted_dlc(path_var.get())
             except OSError as error:
-                messagebox.showerror("Cannot scan DLC folder", str(error), parent=window)
+                messagebox.showerror("无法扫描 DLC 目录", str(error), parent=window)
                 return
             ready = sum(info is not None for _path, info, _error in records)
             invalid = len(records) - ready
             for path, info, error in records:
                 if info:
                     table.insert("", "end", values=(
-                        path.name, info["title"], info["content_id"], "READY"))
+                        path.name, info["title"], info["content_id"], "就绪"))
                 else:
-                    table.insert("", "end", values=(path.name, "", "", f"CHECK: {error}"))
-            summary.configure(text=f"{ready} DLC ready for the next game launch"
-                               + (f"  |  {invalid} need attention" if invalid else "")
-                               if records else "No extracted DLC found in this folder.")
+                    table.insert("", "end", values=(path.name, "", "", f"需检查：{error}"))
+            summary.configure(text=f"已有 {ready} 个 DLC 就绪（下次启动游戏时生效）"
+                               + (f"  |  {invalid} 个需检查" if invalid else "")
+                               if records else "此目录中未找到已解包的 DLC。")
 
         def open_folder():
             folder = Path(path_var.get())
@@ -1662,25 +1634,25 @@ class Launcher(tk.Tk):
                 folder.mkdir(parents=True, exist_ok=True)
                 _open_path(folder)
             except OSError as error:
-                messagebox.showerror("Cannot open DLC folder", str(error), parent=window)
+                messagebox.showerror("无法打开 DLC 目录", str(error), parent=window)
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=4, column=0, sticky="ew", pady=(12, 0))
-        ttk.Button(buttons, text="Choose folder…", command=choose_folder).pack(side="left")
-        ttk.Button(buttons, text="Open folder", command=open_folder).pack(side="left", padx=(8, 0))
-        ttk.Button(buttons, text="Refresh", command=refresh).pack(side="left", padx=(8, 0))
-        ttk.Button(buttons, text="Close", command=window.destroy).pack(side="right")
+        ttk.Button(buttons, text="选择目录…", command=choose_folder).pack(side="left")
+        ttk.Button(buttons, text="打开目录", command=open_folder).pack(side="left", padx=(8, 0))
+        ttk.Button(buttons, text="刷新", command=refresh).pack(side="left", padx=(8, 0))
+        ttk.Button(buttons, text="关闭", command=window.destroy).pack(side="right")
         refresh()
 
     def open_cheats_manager(self):
         try:
             current = basara4_cheats.normalize_selection(self.cfg.get("cheats", []))
         except ValueError as error:
-            messagebox.showerror("Invalid cheat settings", str(error), parent=self)
+            messagebox.showerror("作弊配置无效", str(error), parent=self)
             return
 
         window = tk.Toplevel(self)
-        window.title("Basara 4 Cheats")
+        window.title("战国BASARA4 皇 - 作弊选项")
         window.configure(bg=BG)
         window.geometry("640x430")
         window.minsize(580, 390)
@@ -1689,9 +1661,9 @@ class Launcher(tk.Tk):
 
         frame = ttk.Frame(window, style="Panel.TFrame", padding=18)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="GoldHEN cheats · CUSA01159 · update 01.02",
+        ttk.Label(frame, text="GoldHEN 作弊码 · CUSA01159 · 01.02 版本",
                   style="Head.TLabel").pack(anchor="w")
-        ttk.Label(frame, text="Cheat codes by Q8Despair. These are applied on the next game launch.",
+        ttk.Label(frame, text="作弊码作者：Q8Despair。勾选后将在下次启动游戏时生效。",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 12))
 
         selected = set(current)
@@ -1702,19 +1674,19 @@ class Launcher(tk.Tk):
             ttk.Checkbutton(
                 frame, text=f"{basara4_cheats.CHEATS[cheat_id]['name']}  ·  by {basara4_cheats.AUTHOR}",
                 variable=var).pack(anchor="w", pady=4)
-        ttk.Label(frame, text="Each cheat keeps its own code cave and hook, so all of them can be on together.",
+        ttk.Label(frame, text="每项作弊码各自独立，可同时勾选多个。",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
 
         source_row = ttk.Frame(frame, style="Panel.TFrame")
         source_row.pack(fill="x", pady=(10, 0))
-        ttk.Label(source_row, text="Source: GoldHEN Cheat Repository (GPL-3.0)",
+        ttk.Label(source_row, text="来源：GoldHEN Cheat Repository (GPL-3.0)",
                   style="Muted.TLabel").pack(side="left")
 
         def open_source():
             import webbrowser
             webbrowser.open(basara4_cheats.SOURCE_URL)
 
-        ttk.Button(source_row, text="View source", command=open_source).pack(side="right")
+        ttk.Button(source_row, text="查看来源", command=open_source).pack(side="right")
 
         buttons = ttk.Frame(frame, style="Panel.TFrame")
         buttons.pack(fill="x", side="bottom", pady=(16, 0))
@@ -1731,21 +1703,21 @@ class Launcher(tk.Tk):
                     self.cfg["cheats"] = previous
                     raise
             except (OSError, ValueError) as error:
-                messagebox.showerror("Cannot save cheats", str(error), parent=window)
+                messagebox.showerror("无法保存作弊设置", str(error), parent=window)
                 return
             window.destroy()
 
-        ttk.Button(buttons, text="Cancel", command=window.destroy).pack(side="right")
-        ttk.Button(buttons, text="Save cheats", command=save).pack(side="right", padx=(0, 8))
+        ttk.Button(buttons, text="取消", command=window.destroy).pack(side="right")
+        ttk.Button(buttons, text="保存作弊设置", command=save).pack(side="right", padx=(0, 8))
 
     def _refresh_image_label(self):
         game = self.game_var.get().strip()
         if not game or not (Path(game) / "eboot.bin").is_file():
-            text = "No eboot.bin in this folder."
+            text = "此目录中未找到 eboot.bin。"
         elif image_ready(game):
-            text = "Game image ready."
+            text = "游戏镜像已就绪。"
         else:
-            text = "The game image is made on the first start (about a minute); again if eboot.bin changes."
+            text = "首次启动时将自动构建游戏镜像（约需一分钟）；若 eboot.bin 变更则会重新构建。"
         self.image_label.config(text=text)
 
     def _ini(self):
@@ -1770,7 +1742,7 @@ class Launcher(tk.Tk):
         fps = int(self.cfg["fps_limit"])
         self.fps_var.set(next((n for n, v in FPS_LIMITS if v == fps), FPS_LIMITS[0][0]))
         an = int(ini["anisotropy"]) if ini.get("anisotropy", "").isdigit() else self.cfg["anisotropy"]
-        self.aniso_var.set(next((n for n, v in ANISO if v == an), "Off"))
+        self.aniso_var.set(next((n for n, v in ANISO if v == an), ANISO[0][0]))
         saved_gpu = self.cfg.get("gpu_index", -1)
         self.gpu_var.set(next((name for idx, name, _ in SYSTEM_GPUS if idx == saved_gpu), SYSTEM_GPUS[0][1]))
 
@@ -1781,7 +1753,7 @@ class Launcher(tk.Tk):
     def _wav_toggled(self):
         if not self.wav_var.get():
             return
-        if messagebox.askyesno("WAV capture", WAV_WARNING, icon="warning", default="no", parent=self):
+        if messagebox.askyesno("WAV 音频录制", WAV_WARNING, icon="warning", default="no", parent=self):
             self.tracer_var.set(True)
         else:
             self.wav_var.set(False)
@@ -1790,8 +1762,8 @@ class Launcher(tk.Tk):
         files, total = wav_captures()
         if not files or total < 50 * 2**20:
             return
-        if messagebox.askyesno("Audio captures", f"user\\audio_wav holds {format_size(total)} of audio captures "
-                               f"({len(files)} files) from an earlier session.\n\nDelete them to free the space?",
+        if messagebox.askyesno("音频录制文件", f"user/audio_wav 中有上次会话留下的 {format_size(total)} 音频录制文件 "
+                               f"（共 {len(files)} 个）。\n\n是否删除以释放磁盘空间？",
                                default="no", parent=self):
             for f in files:
                 try:
@@ -1800,8 +1772,8 @@ class Launcher(tk.Tk):
                     pass
 
     def _pad_text(self):
-        self.pad_label.config(text="Custom gamepad mapping in use." if MAPPING.exists()
-                              else "No custom mapping: XInput and known pads work as they are.")
+        self.pad_label.config(text="当前正在使用自定义手柄映射。" if MAPPING.exists()
+                              else "未使用自定义映射：标准手柄（含 DualSense / Xbox）即插即用。")
 
     def _collect(self):
         selected_gpu_name = self.gpu_var.get()
@@ -1827,9 +1799,11 @@ class Launcher(tk.Tk):
     def _env(self):
         env = os.environ.copy()
         env["PATH"] = str(BIN) + os.pathsep + env.get("PATH", "")
+        env["SPARTAN_USER_DIR"] = str(USER)
         env["SPARTAN_GPU_USER_DIR"] = str(USER)
+        env["SPARTAN_UI_LANGUAGE"] = "zh-CN"
         env["SPARTAN_CONFIG"] = str(self._ini())
-        env["SPARTAN_WINDOW_TITLE"] = f"Sengoku Basara 4 Sumeragi - {BRAND} by {AUTHOR}"
+        env["SPARTAN_WINDOW_TITLE"] = f"战国BASARA4 皇 - {BRAND} by {AUTHOR}"
         if IS_MACOS:
             env["ROSETTA_ADVERTISE_AVX"] = "1"
             for icd in (OUT / "kosmickrisp_mesa_icd.json", BIN / "vulkan" / "kosmickrisp_mesa_icd.json"):
@@ -1919,11 +1893,11 @@ class Launcher(tk.Tk):
         exe = CORE
         if not game or not (game / "eboot.bin").is_file():
             self._deiconify()
-            messagebox.showerror("Cannot start", "Choose the game folder (the one with eboot.bin).")
+            messagebox.showerror("无法启动", "请选择包含 eboot.bin 的游戏目录。")
             return
         if not exe.is_file():
             self._deiconify()
-            messagebox.showerror("Cannot start", f"Runtime not found: {exe}")
+            messagebox.showerror("无法启动", f"未找到运行核心程序：{exe}")
             return
         gpu_id = game_gpu_id(self.cfg.get("gpu_index", -1), SYSTEM_GPUS)
         problem = vulkan_problem(VULKAN, gpu_id)
@@ -1935,11 +1909,11 @@ class Launcher(tk.Tk):
         avail_mb = check_commit_limit_mb()
         if avail_mb is not None and avail_mb < 2560:
             if not messagebox.askyesno(
-                "Virtual Memory Very Low",
-                (f"Windows has only ~{avail_mb} MB of virtual memory left.\n"
-                    "The game needs at least ~3584 MB (3.5 GB) of virtual memory.\n"
-                    "If the game crashes with Error 1455, make sure Virtual Memory (Paging File) is on in Windows.")
-                + "\n\nStart the game anyway?"):
+                "可用虚拟内存过低",
+                (f"系统当前仅剩余约 {avail_mb} MB 虚拟内存。\n"
+                    "游戏至少需要约 3584 MB (3.5 GB) 虚拟内存。\n"
+                    "若运行崩溃，请释放内存后重试。")
+                + "\n\n仍要继续启动游戏吗？"):
                 return
         self.busy = True
         self.play.config(state="disabled")
@@ -1953,12 +1927,12 @@ class Launcher(tk.Tk):
 
     def _prepare_then_launch(self, game, exe, dlc_dir):
         try:
-            self.pending_text = "Starting…"
+            self.pending_text = "正在启动…"
             error = None
             if not image_ready(game):
                 error = prepare_image(game, self._progress)
             if not error:
-                self._progress("Preparing the DLC profile…")
+                self._progress("正在加载 DLC 配置…")
                 error = prepare_content_profile(game, dlc_dir)
             patch_args, notice = [], ""
             selected_cheats = self.cfg.get("cheats", [])
@@ -1971,21 +1945,21 @@ class Launcher(tk.Tk):
                         OUT / "eboot.elf", OUT / "patches.bin", self.cfg["fps_limit"] != 60,
                         cheats=selected_cheats, game_version=version, resolution=chosen_res)
                 except (OSError, ValueError) as patch_error:
-                    error = f"Cannot prepare requested patches: {patch_error}"
+                    error = f"无法生成补丁：{patch_error}"
                     writes, notes = [], []
                 if not error:
                     if writes:
                         patch_args = ["--patches", str(OUT / "patches.bin")]
                 if not error and self.cfg["fps_limit"] != 60 and "unlimited fps" not in notes:
                     self.cfg["fps_limit"] = 60
-                    notice = "Frame limiter not found in this eboot.bin: staying at 60.  "
+                    notice = "此版本 eboot.bin 未找到锁帧补丁，已保持 60 帧。  "
             self.pending = (error, game, exe, patch_args, notice, dlc_dir)
         except Exception as exc:
-            self.pending = (f"Preparation failed: {exc}", game, exe, [], "", dlc_dir)
+            self.pending = (f"准备阶段失败：{exc}", game, exe, [], "", dlc_dir)
 
     def _wait_prepare(self):
         if self.pending is None:
-            self.status.config(text=getattr(self, "pending_text", "Starting…"))
+            self.status.config(text=getattr(self, "pending_text", "正在启动…"))
             self.after(200, self._wait_prepare)
             return
         error, game, exe, patch_args, notice, dlc_dir = self.pending
@@ -1994,7 +1968,7 @@ class Launcher(tk.Tk):
             self.play.config(state="normal")
             self._deiconify()
             self.status.config(text=error)
-            messagebox.showerror("Cannot prepare the game", error)
+            messagebox.showerror("无法准备游戏", error)
             return
         if self.cfg["fps_limit"] == 60:
             self.fps_var.set(FPS_LIMITS[0][0])
@@ -2010,8 +1984,8 @@ class Launcher(tk.Tk):
             try:
                 self.trace_session = new_trace_session()
             except OSError as exc:
-                notice += (f"Render trace folder not created ({exc.strerror or exc}): "
-                           "writing user\\render_trace.log.  ")
+                notice += (f"未能创建渲染追踪目录（{exc.strerror or exc}）："
+                           "将写入 user/render_trace.log。  ")
                 notice += keep_previous_render_trace()
             else:
                 notice += copy_into_trace_session(self.trace_session, [CONFIG, self._ini()])
@@ -2032,7 +2006,7 @@ class Launcher(tk.Tk):
         self.proc = subprocess.Popen(
             [str(exe), str(OUT / "boot-linked.bin"), "--content-profile", str(OUT / "content.bin"),
              "--app0", str(game), "--user", str(USER), "--dlc-dir", str(dlc_dir),
-             "--no-game-hooks"] + extra_args + patch_args,
+             "--no-game-hooks", "--timeout", "0"] + extra_args + patch_args,
             env=self._env(), cwd=str(USER), stdout=log, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
         if self.cfg.get("audio_wav"):  # a one-session option: the next start has it off again
             self.cfg["audio_wav"] = False
@@ -2040,13 +2014,13 @@ class Launcher(tk.Tk):
             self.wav_var.set(False)
         self.stop.config(state="normal")
         if self.trace_session:
-            run_msg = f"Running, writing user\\render_traces\\{self.trace_session.name} (F11 = capture trace)…"
+            run_msg = f"运行中，正在记录到 user/render_traces/{self.trace_session.name}（按 F11 捕获）…"
         elif self.cfg.get("render_trace"):
-            run_msg = "Running, writing user\\render_trace.log (F11 = capture trace)…"
+            run_msg = "运行中，正在记录到 user/render_trace.log（按 F11 捕获）…"
         elif self.cfg.get("audio_log"):
-            run_msg = "Running, writing user\\audio_debug.log…"
+            run_msg = "运行中，正在记录到 user/audio_debug.log…"
         else:
-            run_msg = "Running…  (Insert opens the in-game menu)"
+            run_msg = "运行中…（按 Insert 打开游戏内菜单，F8 查看奖杯）"
         self.status.config(text=notice + run_msg)
         self._refresh_image_label()
 
@@ -2064,9 +2038,9 @@ class Launcher(tk.Tk):
         try:
             text = notice.read_text(encoding="utf-8")
         except OSError:
-            text = "Credits are in NOTICE.md."
+            text = "致谢信息位于 NOTICE.md。"
         win = tk.Toplevel(self)
-        win.title(f"{BRAND} - Credits & Community")
+        win.title(f"{BRAND} - 致谢与社区")
         win.configure(bg=BG)
         win.geometry("740x520")
         win.minsize(640, 420)
@@ -2074,12 +2048,12 @@ class Launcher(tk.Tk):
 
         top_bar = ttk.Frame(win, style="Panel.TFrame", padding=10)
         top_bar.pack(fill="x", padx=10, pady=(10, 0))
-        ttk.Label(top_bar, text="Community & Official Channels:", style="Head.TLabel").pack(side="left", padx=(0, 10))
+        ttk.Label(top_bar, text="社区与官方渠道：", style="Head.TLabel").pack(side="left", padx=(0, 10))
         ttk.Button(top_bar, text="💬 Discord",
                    command=lambda: webbrowser.open("https://discord.gg/UBZc57bBMa")).pack(side="left", padx=4)
         ttk.Button(top_bar, text="🎬 TikTok (@razzconnect)",
                    command=lambda: webbrowser.open("https://www.tiktok.com/@razzconnect")).pack(side="left", padx=4)
-        ttk.Button(top_bar, text="☕ Support Dev",
+        ttk.Button(top_bar, text="☕ 支持作者",
                    command=lambda: webbrowser.open("https://sociabuzz.com/razzgame/tribe")).pack(side="left", padx=4)
 
         box_frame = ttk.Frame(win, style="Panel.TFrame")
@@ -2105,10 +2079,10 @@ class Launcher(tk.Tk):
             return
         self._update_btn_shown = True
         tag = self.update_info["tag"]
-        self.version_label.config(text=f"v{VERSION}  (Update: {tag})", fg=GOLD)
+        self.version_label.config(text=f"v{VERSION}  (新版本: {tag})", fg=GOLD)
         self.update_btn = tk.Button(
             self.mark_frame,
-            text=f"Update to {tag}",
+            text=f"更新到 {tag}",
             bg=GOLD,
             fg=BG,
             font=("Segoe UI", 9, "bold"),
@@ -2121,21 +2095,21 @@ class Launcher(tk.Tk):
         self.update_btn.pack(pady=(4, 0))
 
     def check_update_manual(self):
-        self.status.config(text="Checking for updates...")
+        self.status.config(text="正在检查更新…")
 
         def run():
             info = check_latest_release()
             if info:
                 self.update_info = info
                 self.after(0, lambda: (
-                    self.status.config(text="Ready"),
+                    self.status.config(text="就绪"),
                     self._show_update_available(),
                     self.prompt_update()
                 ))
             else:
                 self.after(0, lambda: (
-                    self.status.config(text="Ready"),
-                    messagebox.showinfo("Update", f"You are already on the latest version (v{VERSION}).")
+                    self.status.config(text="就绪"),
+                    messagebox.showinfo("检查更新", f"当前已是最新版本（v{VERSION}）。")
                 ))
 
         threading.Thread(target=run, daemon=True).start()
@@ -2146,11 +2120,10 @@ class Launcher(tk.Tk):
         tag = self.update_info["tag"]
         size_mb = self.update_info["size"] / (1024 * 1024)
         if messagebox.askyesno(
-            "Update Available",
-            f"Version {tag} is available on GitHub!\nDownload size: ~{size_mb:.1f} MB.\n\n"
-            "The launcher will download and apply the update automatically.\n"
-            "Your game data (the game\\ folder) and save data (the user\\ folder) will NOT be deleted.\n\n"
-            "Download and install the update now?"
+            "发现新版本",
+            f"GitHub 上已发布新版本 {tag}（约 {size_mb:.1f} MB）。\n\n"
+            "注意：上游发布包为 Windows 版本，macOS 移植版暂不支持自动覆盖更新。\n\n"
+            "仍要下载吗？"
         ):
             self._download_and_apply_update(self.update_info)
 
@@ -2270,21 +2243,20 @@ class Launcher(tk.Tk):
             self.stop_note = "The game has no window to close: game stopped by force."
             return False
         self.close_requested = True
-        self.stop.config(text="Force stop")
+        self.stop.config(text="强制停止")
         return True
 
     def on_stop(self):
         if not (self.proc and self.proc.poll() is None):
             return
         self.user_stopped = True
-        if self.close_requested:  # second click: the game did not close by itself
-            self.stop_note = "Game stopped by force (its logs end without session.summary)."
+        if self.close_requested:
+            self.stop_note = "已强制停止游戏。"
             self.forced_stop = True
             self.proc.kill()
             return
         if self._request_game_close():
-            self.status.config(text="Closing the game (it writes its logs)... "
-                                    "Click \"Force stop\" if it does not close.")
+            self.status.config(text="正在关闭游戏并写入日志… 如无响应请点击“强制停止”。")
         else:
             self.forced_stop = True
             self.proc.kill()
@@ -2533,18 +2505,15 @@ class Launcher(tk.Tk):
         return win.result
 
     def _describe_window(self):
-        """The window before Report: one small text box, one counter, and two buttons of the same size. It is a
-        window of its own, so the launcher window and the other dialogs keep their size."""
         win = tk.Toplevel(self)
-        win.title("Report")
+        win.title("生成诊断报告")
         win.configure(bg=BG)
         win.transient(self)
         win.resizable(False, False)
         win.result = None
-        tk.Label(win, text="What did you see, and what did you press? (optional)", bg=BG, fg=FG,
+        tk.Label(win, text="遇到了什么问题，操作了哪些按键？（可选）", bg=BG, fg=FG,
                  font=("Segoe UI", 10, "bold"), wraplength=520, justify="left").pack(padx=18, pady=(16, 4), anchor="w")
-        tk.Label(win, text="Say what went wrong and which buttons or keys you pressed. Your account name and PC name "
-                           "are hidden automatically. You can leave this empty.", bg=BG, fg=MUTED,
+        tk.Label(win, text="可简要描述异常现象与操作步骤。账户名和电脑名称会自动隐藏，也可以直接留空。", bg=BG, fg=MUTED,
                  font=("Segoe UI", 9), wraplength=520, justify="left").pack(padx=18, pady=(0, 8), anchor="w")
         text = tk.Text(win, width=64, height=7, wrap="word", font=("Segoe UI", 10), bg=PANEL, fg=FG,
                        insertbackground=FG, relief="flat", padx=8, pady=6, undo=True)
@@ -2558,7 +2527,7 @@ class Launcher(tk.Tk):
                 return
             text.edit_modified(False)
             over = len(text.get("1.0", "end-1c")) - basara4_report.NOTE_MAX_CHARS
-            if over > 0:  # typing or pasting past the limit: the end is cut off
+            if over > 0:
                 text.delete(f"end-1c-{over}c", "end-1c")
             counter.config(text=f"{len(text.get('1.0', 'end-1c'))} / {basara4_report.NOTE_MAX_CHARS}")
         text.bind("<<Modified>>", changed)
@@ -2572,8 +2541,8 @@ class Launcher(tk.Tk):
             win.destroy()
         buttons = ttk.Frame(win, style="TFrame", padding=(14, 10, 14, 14))
         buttons.pack(fill="x")
-        win.cancel = ttk.Button(buttons, text="Cancel", style="Dialog.TButton", command=lambda: finish(None))
-        win.ok = ttk.Button(buttons, text="Make report", style="DialogAccent.TButton",
+        win.cancel = ttk.Button(buttons, text="取消", style="Dialog.TButton", command=lambda: finish(None))
+        win.ok = ttk.Button(buttons, text="生成报告", style="DialogAccent.TButton",
                             command=lambda: finish(text.get("1.0", "end-1c")))
         win.cancel.pack(side="right")
         win.ok.pack(side="right", padx=(0, 8))
@@ -2586,32 +2555,26 @@ class Launcher(tk.Tk):
         return win
 
     def show_report_file(self, target, parent=None):
-        """Shows the saved zip in Explorer, selected. When Explorer cannot select it, its folder is opened; when
-        that fails too, the player is told where the file is. Returns whether a folder window was opened."""
         try:
             if IS_MACOS:
                 subprocess.Popen(["open", "-R", str(target)])
                 return True
-            # one quoted argument, so a path with commas or spaces selects the right file
             subprocess.Popen(f'explorer.exe /select,"{target}"')
             return True
         except OSError:
-            pass  # file manager selection failed: open the folder instead
+            pass
         try:
             _open_path(REPORTS)
             return True
         except OSError as exc:
-            messagebox.showerror("Folder not opened",
-                                 f"Open it yourself: user\\reports\\{target.name}\n\n{exc.strerror or exc}",
+            messagebox.showerror("无法打开目录",
+                                 f"请手动打开：user/reports/{target.name}\n\n{exc.strerror or exc}",
                                  parent=parent or self)
             return False
 
     def _show_report_saved(self, target, parent, file_shown=True):
-        """Step 2 of reporting a crash: where the zip is, and two buttons, Open Discord and Close.
-        Explorer opens at the same time, so this window is kept on top until the player presses Open Discord
-        (then the browser and Explorer must be able to come in front) or closes it."""
         win = tk.Toplevel(parent)
-        win.title("Report saved")
+        win.title("报告已保存")
         win.configure(bg=BG)
         win.transient(parent)
         win.resizable(False, False)
@@ -2619,16 +2582,15 @@ class Launcher(tk.Tk):
                  wraplength=520, justify="left").pack(padx=18, pady=(16, 10), anchor="w")
         buttons = ttk.Frame(win, style="TFrame", padding=(14, 0, 14, 14))
         buttons.pack(fill="x")
-        # normal-size buttons side by side at the bottom right; the main one in the accent colour
         win.file_shown = file_shown
 
         def open_discord_pressed():
-            win.attributes("-topmost", False)  # the browser opens now and must come in front
+            win.attributes("-topmost", False)
             win.file_shown = self.open_bug_report(target, win, show_file=not win.file_shown) or win.file_shown
 
-        open_discord = ttk.Button(buttons, text="Open Discord", style="DialogAccent.TButton",
+        open_discord = ttk.Button(buttons, text="打开 Discord", style="DialogAccent.TButton",
                                   command=open_discord_pressed)
-        close = ttk.Button(buttons, text="Close", style="Dialog.TButton", command=win.destroy)
+        close = ttk.Button(buttons, text="关闭", style="Dialog.TButton", command=win.destroy)
         close.pack(side="right")
         open_discord.pack(side="right", padx=(0, 8))
         win.attributes("-topmost", True)
@@ -2638,42 +2600,35 @@ class Launcher(tk.Tk):
         return win
 
     def open_bug_report(self, target, parent=None, show_file=True):
-        """Opens the bug-reports channel in the browser, so the player only drags the zip into a post. Nothing
-        is uploaded. Save report has already shown the zip in Explorer; show_file asks for it again (when
-        that failed then). Returns whether a folder window was opened now."""
         browser_opened = webbrowser.open(BUG_REPORT_URL)
         shown = self.show_report_file(target, parent) if show_file else False
         if not browser_opened:
-            messagebox.showwarning("Browser not opened",
-                                   f"Could not open your browser. Open Discord yourself: {BUG_REPORT_URL} and drag "
-                                   "the file into your post.", parent=parent or self)
+            messagebox.showwarning("未能打开浏览器",
+                                   f"请手动访问 Discord：{BUG_REPORT_URL} 并将报告压缩包拖入帖子。", parent=parent or self)
         return shown
 
     def _show_crash_dialog(self, code):
         data = extract_crash_summary(LOG)
         hw_hints = explain_hardware_crash(code, data["detected_errors"], data["tail_context"])
         win = tk.Toplevel(self)
-        win.title("Basara 4 PC — Crash Diagnostic")
+        win.title("战国BASARA4 皇 — 崩溃诊断")
         win.configure(bg=BG)
         width, height, left, top = crash_dialog_geometry(self.winfo_screenwidth(), self.winfo_screenheight())
         win.geometry(f"{width}x{height}+{left}+{top}")
         win.minsize(min(560, width), min(400, height))
         win.grab_set()
-        wrap = width - 130  # label width inside the scrollable area
+        wrap = width - 130
 
-        # Pack the Bottom Button Bar FIRST with side="bottom" so it is NEVER pushed off screen
         btn_bar = ttk.Frame(win, style="TFrame", padding=12)
         btn_bar.pack(side="bottom", fill="x")
 
-        # The title stays at the top; everything else scrolls between it and the buttons, so on a small
-        # screen or a crash with many findings nothing is cut off without a way to reach it.
         title_frame = ttk.Frame(win, style="Panel.TFrame", padding=(14, 10))
         title_frame.pack(side="top", fill="x", padx=12, pady=(12, 0))
-        exit_hex = f"{code & 0xFFFFFFFF:#x}" if isinstance(code, int) else "Unknown"
+        exit_hex = f"{code & 0xFFFFFFFF:#x}" if isinstance(code, int) else "未知"
         tk.Label(
             title_frame,
-            text="⚠️ The Game Stopped Unexpectedly"
-                 + f" (Exit Code {exit_hex})",
+            text="⚠️ 游戏意外中止"
+                 + f"（退出码 {exit_hex}）",
             bg=PANEL,
             fg=RED,
             font=("Segoe UI", 12, "bold"),
@@ -2696,8 +2651,7 @@ class Launcher(tk.Tk):
         win.crash_scroll = canvas  # for tests: the scrollable area of this window
         tk.Label(
             header_frame,
-            text=("To report it, press Save report: it saves one zip file with your PC specs, settings and "
-                  "logs, then shows you where to post it."),
+            text="点击“保存报告”可将配置、日志与硬件信息打包为压缩文件，便于排查问题。",
             bg=PANEL,
             fg=FG,
             font=("Segoe UI", 9),
@@ -2721,7 +2675,7 @@ class Launcher(tk.Tk):
 
         tk.Label(
             header_frame,
-            text="What the game log shows:",
+            text="游戏日志摘要：",
             bg=PANEL,
             fg=FG,
             font=("Segoe UI", 9)
@@ -2742,9 +2696,9 @@ class Launcher(tk.Tk):
         if missing or data["hidden_not_found"]:
             tk.Label(
                 header_frame,
-                text=(("Game files looked for but missing (unusual, or just before the crash):\n"
+                text=(("游戏尝试读取但缺失的文件（异常或发生在崩溃前）：\n"
                        + "\n".join(f"• {p}" for p in missing[:6]) + "\n") if missing else "")
-                + f"({data['hidden_not_found']} optional files that are normally missing, hidden)",
+                + f"（已隐藏 {data['hidden_not_found']} 个常规可选缺失文件）",
                 bg=PANEL,
                 fg=FG,
                 font=("Consolas", 8),
@@ -2754,7 +2708,7 @@ class Launcher(tk.Tk):
         if data["near_primary_stubs"]:
             tk.Label(
                 header_frame,
-                text="Unsupported PS4 functions called just before the crash (unusual):\n"
+                text="崩溃前调用的未支持 PS4 接口：\n"
                      + "\n".join(f"• {name}" for name in data["near_primary_stubs"][:6]),
                 bg=PANEL,
                 fg=GOLD,
@@ -2763,28 +2717,26 @@ class Launcher(tk.Tk):
                 justify="left"
             ).pack(anchor="w", padx=6, pady=(4, 0))
 
-        # The last log lines, inside the scrollable area
         body_frame = ttk.Frame(header_frame, style="Panel.TFrame")
         body_frame.pack(side="top", fill="x", pady=(10, 0))
 
-        ttk.Label(body_frame, text="Last 10 Log Lines (Raw Context):", style="Panel.TLabel").pack(anchor="w", pady=(0, 4))
+        ttk.Label(body_frame, text="日志最后 10 行：", style="Panel.TLabel").pack(anchor="w", pady=(0, 4))
         txt = tk.Text(body_frame, bg="#0d0b0a", fg="#d6cfc7", relief="flat", wrap="none", font=("Consolas", 9), padx=8, pady=8,
                       height=10)
         txt.insert("1.0", data["tail_context"])
         txt.config(state="disabled")
         txt.pack(fill="x")
 
-        # normal-size buttons side by side at the bottom right; the main one in the accent colour
-        save = ttk.Button(btn_bar, text="Save report", style="DialogAccent.TButton",
+        save = ttk.Button(btn_bar, text="保存报告", style="DialogAccent.TButton",
                           command=lambda: self.send_report(win))
-        close = ttk.Button(btn_bar, text="Close", style="Dialog.TButton", command=win.destroy)
+        close = ttk.Button(btn_bar, text="关闭", style="Dialog.TButton", command=win.destroy)
         close.pack(side="right")
         save.pack(side="right", padx=(0, 8))
 
     # ---- keyboard & mouse mapping dialog ----
     def open_keymap_ui(self):
         win = tk.Toplevel(self)
-        win.title("Keyboard & Mouse Controls — Custom Keymap")
+        win.title("键盘与鼠标按键设置")
         win.configure(bg=BG)
         win.geometry("740x620")
         win.minsize(680, 520)
@@ -2795,21 +2747,19 @@ class Launcher(tk.Tk):
         mouse_cam_var = tk.BooleanVar(value=self.cfg.get("mouse_camera", True))
         mouse_sens_var = tk.IntVar(value=self.cfg.get("mouse_sens", 100))
 
-        # Top Header
         top_frame = ttk.Frame(win, style="Panel.TFrame", padding=12)
         top_frame.pack(fill="x", padx=14, pady=(12, 6))
 
-        tk.Label(top_frame, text="⚙️ Keyboard & Mouse Control Settings", bg=PANEL, fg=GOLD, font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        tk.Label(top_frame, text="Click a button to change its binding. Press a keyboard key or a mouse button to bind it.", bg=PANEL, fg=FG, font=("Segoe UI", 9)).pack(anchor="w", pady=(2, 0))
+        tk.Label(top_frame, text="⚙️ 键盘与鼠标控制设置", bg=PANEL, fg=GOLD, font=("Segoe UI", 12, "bold")).pack(anchor="w")
+        tk.Label(top_frame, text="点击右侧按键框后，按下键盘按键或鼠标按键即可重新绑定。", bg=PANEL, fg=FG, font=("Segoe UI", 9)).pack(anchor="w", pady=(2, 0))
 
-        # Mouse Settings Bar
         mouse_bar = ttk.Frame(top_frame, style="Panel.TFrame")
         mouse_bar.pack(fill="x", pady=(10, 0))
-        ttk.Checkbutton(mouse_bar, text="Enable Mouse Look (mouse camera)", variable=mouse_cam_var).pack(side="left")
+        ttk.Checkbutton(mouse_bar, text="启用鼠标视角控制", variable=mouse_cam_var).pack(side="left")
 
         sens_frame = ttk.Frame(mouse_bar, style="Panel.TFrame")
         sens_frame.pack(side="right")
-        ttk.Label(sens_frame, text="Sensitivity: ", style="Panel.TLabel").pack(side="left")
+        ttk.Label(sens_frame, text="灵敏度：", style="Panel.TLabel").pack(side="left")
         sens_lbl = ttk.Label(sens_frame, text=f"{mouse_sens_var.get()}%", style="Panel.TLabel", width=5)
         sens_lbl.pack(side="right")
         def on_sens_scroll(val):
@@ -2942,18 +2892,16 @@ class Launcher(tk.Tk):
             key_btn.pack(side="right")
             btn_widgets[action_key] = key_btn
 
-        # Movement Fixed Notice
         notice_frame = tk.Frame(scroll_content, bg=PANEL, padx=12, pady=6)
         notice_frame.pack(fill="x", pady=(8, 4), padx=4)
         tk.Label(
             notice_frame,
-            text="ℹ️ Character movement is bound to W, A, S, D (PC standard). The mouse camera controls the right analog stick.",
+            text="ℹ️ 角色移动固定为 W、A、S、D 键，鼠标视角对应右摇杆。",
             bg=PANEL,
             fg=MUTED,
             font=("Segoe UI", 8, "italic")
         ).pack(anchor="w")
 
-        # Bottom Action Bar
         bottom_bar = ttk.Frame(win, style="TFrame", padding=12)
         bottom_bar.pack(fill="x")
 
@@ -2965,7 +2913,7 @@ class Launcher(tk.Tk):
             sens_lbl.config(text="100%")
             for k, b in btn_widgets.items():
                 b.config(text=format_binding_display(cur_map.get(k, "")), bg="#2c2824", fg=GOLD)
-            messagebox.showinfo("Reset Preset", "The controls were reset to the PC default preset!", parent=win)
+            messagebox.showinfo("已重置", "已恢复默认键鼠按键配置！", parent=win)
 
         def save_and_close():
             self.cfg["keymap"] = cur_map
@@ -2973,17 +2921,17 @@ class Launcher(tk.Tk):
             self.cfg["mouse_sens"] = int(mouse_sens_var.get())
             save_config(self.cfg)
             win.destroy()
-            messagebox.showinfo("Saved", "The Keyboard & Mouse controls were saved!", parent=self)
+            messagebox.showinfo("已保存", "键盘与鼠标按键配置已保存！", parent=self)
 
-        ttk.Button(bottom_bar, text="🔄 Reset to PC Default", command=reset_defaults).pack(side="left", padx=4)
-        ttk.Button(bottom_bar, text="Cancel", command=win.destroy).pack(side="right", padx=4)
-        ttk.Button(bottom_bar, text="💾 Save Settings", style="Play.TButton", command=save_and_close).pack(side="right", padx=4)
+        ttk.Button(bottom_bar, text="🔄 恢复默认按键", command=reset_defaults).pack(side="left", padx=4)
+        ttk.Button(bottom_bar, text="取消", command=win.destroy).pack(side="right", padx=4)
+        ttk.Button(bottom_bar, text="💾 保存设置", style="Play.TButton", command=save_and_close).pack(side="right", padx=4)
 
     def _check_exit_error(self, code):
         if code in (0, None) or not LOG.is_file():
             return None
         self._show_crash_dialog(code)
-        return f"Game crash (exit code {code & 0xFFFFFFFF:#x}). Please check the diagnostics window."
+        return f"游戏异常退出（退出码 {code & 0xFFFFFFFF:#x}），请查看诊断窗口。"
 
     def _poll(self):
         if self.proc and self.proc.poll() is not None:
@@ -2992,11 +2940,11 @@ class Launcher(tk.Tk):
             self._finish_session_report(code)
             trace_notice = self._finish_trace_session()
             self.play.config(state="normal")
-            self.stop.config(state="disabled", text="Stop game")
+            self.stop.config(state="disabled", text="停止游戏")
             self.close_requested = False
-            if self.closing_launcher:  # the game was asked to close because the launcher closes
+            if self.closing_launcher:
                 if trace_notice:
-                    messagebox.showwarning("Render trace", trace_notice)
+                    messagebox.showwarning("渲染追踪", trace_notice)
                 self._close_launcher()
                 return
             if code not in (0, None) and not self.user_stopped:
@@ -3004,12 +2952,12 @@ class Launcher(tk.Tk):
                 self._show_crash_dialog(code)
             if self.play_now:
                 if trace_notice:
-                    messagebox.showwarning("Render trace", trace_notice)
+                    messagebox.showwarning("渲染追踪", trace_notice)
                 if code in (0, None) or self.user_stopped:
                     self.destroy()
                 return
-            err_msg = f"Game exited with code {code & 0xFFFFFFFF:#x}. See the log." if (code not in (0, None) and not self.user_stopped) else None
-            self.status.config(text=trace_notice + (err_msg or self.stop_note or "Game closed."))
+            err_msg = f"游戏异常退出（退出码 {code & 0xFFFFFFFF:#x}），请查看日志。" if (code not in (0, None) and not self.user_stopped) else None
+            self.status.config(text=trace_notice + (err_msg or self.stop_note or "游戏已关闭。"))
             self.stop_note = ""
             self._load_ini_into_ui()
         self.after(500, self._poll)
@@ -3018,25 +2966,23 @@ class Launcher(tk.Tk):
     def map_pad(self, extra):
         exe = (BIN / "basara4-pad-mapper") if IS_MACOS else (BIN / "basara4-pad-mapper.exe")
         if not exe.is_file():
-            messagebox.showerror("Mapper missing", str(exe))
+            messagebox.showerror("缺少映射程序", str(exe))
             return
         env = os.environ.copy()
         env["PATH"] = str(BIN) + os.pathsep + env.get("PATH", "")
         USER.mkdir(parents=True, exist_ok=True)
         window = getattr(self, "pad_window", None)
         if window is not None and window.winfo_exists():
-            # one mapper at a time (a second one would fight over the same file): the open window switches
-            # to what this button maps, unless it is mapping now
             window.set_sticks_only("--sticks" in extra)
             window.lift()
             return
         self.pad_window = basara4_controller.ControllerWindow(
             self, exe, MAPPING, env, sticks_only="--sticks" in extra, on_saved=self._pad_text,
             on_reset=self.reset_map, colors={"bg": BG, "panel": PANEL, "fg": FG, "accent": GOLD})
-        self.status.config(text="Map the controller in the Controller window, then press PLAY.")
+        self.status.config(text="请在手柄映射窗口完成设置，然后点击“开始游戏”。")
 
     def reset_map(self):
-        if MAPPING.exists() and messagebox.askyesno("Reset mapping", "Delete the saved controller mapping?"):
+        if MAPPING.exists() and messagebox.askyesno("重置映射", "确定要删除已保存的手柄自定义映射吗？"):
             os.replace(MAPPING, str(MAPPING) + ".bak")
             self._pad_text()
 
@@ -3044,16 +2990,15 @@ class Launcher(tk.Tk):
         if LOG.exists():
             _open_path(LOG)
         else:
-            messagebox.showinfo("Log", "No log yet. Start the game first.")
+            messagebox.showinfo("运行日志", "暂无运行日志，请先启动一次游戏。")
 
     def open_audio_log(self):
         if AUDIO_LOG.exists():
             _open_path(AUDIO_LOG)
         else:
-            messagebox.showinfo("Audio log", "No audio log yet. Tick \"Tracer\", then start the game.")
+            messagebox.showinfo("音频日志", "暂无音频日志。请先勾选“渲染追踪”再启动游戏。")
 
     def _finish_trace_session(self):
-        """After a traced game ends, keep its last_run.log next to its render trace; return a notice on failure."""
         session, self.trace_session = self.trace_session, None
         return copy_into_trace_session(session, [LOG]) if session else ""
 
@@ -3061,13 +3006,13 @@ class Launcher(tk.Tk):
         try:
             session = latest_trace_session()
         except OSError as exc:
-            messagebox.showerror("Render trace log", f"user\\render_traces could not be listed: {exc}")
+            messagebox.showerror("渲染追踪日志", f"无法读取 user/render_traces 目录：{exc}")
             return
         log = session / "render_trace.log" if session else RENDER_TRACE_LOG
         if log.exists():
             _open_path(log)
         else:
-            messagebox.showinfo("Render trace log", "No render trace log yet. Tick \"Tracer\", then start the game.")
+            messagebox.showinfo("渲染追踪日志", "暂无渲染追踪日志。请先勾选“渲染追踪”再启动游戏。")
 
     def open_captures(self):
         CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
@@ -3081,14 +3026,12 @@ class Launcher(tk.Tk):
     def _close(self):
         if self.proc and self.proc.poll() is None:
             if not self.closing_launcher:
-                if not messagebox.askyesno("Game running", "Stop the game and close the launcher?"):
+                if not messagebox.askyesno("游戏正在运行", "是否停止游戏并关闭启动器？"):
                     return
                 self.user_stopped = True
                 if self._request_game_close():
-                    # _poll closes the launcher once the game has exited by itself.
                     self.closing_launcher = True
-                    self.status.config(text="Closing the game (it writes its logs), then the "
-                                            "launcher... Close again to force.")
+                    self.status.config(text="正在关闭游戏并写入日志，随后将退出启动器… 再次点击关闭可强制退出。")
                     return
             # Closed again while waiting, or the game could not be asked: stop it by force.
             self.forced_stop = True

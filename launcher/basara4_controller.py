@@ -28,43 +28,39 @@ CREATE_NO_WINDOW = 0x08000000
 # The middle column names the input by its position, for any controller; LABELS below give the names
 # printed on Xbox and PlayStation controllers, used once the mapper says which kind is connected.
 ENTRIES = [
-    ("a", "Bottom button (A or Cross)", "Cross"),
-    ("b", "Right button (B or Circle)", "Circle"),
-    ("x", "Left button (X or Square)", "Square"),
-    ("y", "Top button (Y or Triangle)", "Triangle"),
-    ("leftshoulder", "Left shoulder button (upper)", "L1"), ("rightshoulder", "Right shoulder button (upper)", "R1"),
-    ("lefttrigger", "Left trigger (lower)", "L2"), ("righttrigger", "Right trigger (lower)", "R2"),
-    ("back", "Small left button (Select / Back)", "Touchpad (pause menu)"),
-    ("start", "Small right button (Start)", "Options"),
-    ("leftstick", "Press the left stick in", "L3"), ("rightstick", "Press the right stick in", "R3"),
-    ("guide", "Centre / Home button (if any)", "PS button"),
-    ("dpup", "D-pad up", "D-pad up"), ("dpdown", "D-pad down", "D-pad down"),
-    ("dpleft", "D-pad left", "D-pad left"), ("dpright", "D-pad right", "D-pad right"),
-    ("leftx", "Left stick: push RIGHT", "Left stick"), ("lefty", "Left stick: push DOWN (toward you)", "Left stick"),
-    ("rightx", "Right stick: push RIGHT", "Right stick"),
-    ("righty", "Right stick: push DOWN (toward you)", "Right stick"),
+    ("a", "下方按键（A 或 叉号）", "叉号 (×)"),
+    ("b", "右侧按键（B 或 圆圈）", "圆圈 (○)"),
+    ("x", "左侧按键（X 或 方块）", "方块 (□)"),
+    ("y", "上方按键（Y 或 三角）", "三角 (△)"),
+    ("leftshoulder", "左肩键（上）", "L1"), ("rightshoulder", "右肩键（上）", "R1"),
+    ("lefttrigger", "左扳机（下）", "L2"), ("righttrigger", "右扳机（下）", "R2"),
+    ("back", "左侧小键（Select / Back）", "触摸板（挑衅）"),
+    ("start", "右侧小键（Start）", "Options（暂停菜单）"),
+    ("leftstick", "按下左摇杆", "L3"), ("rightstick", "按下右摇杆", "R3"),
+    ("guide", "中央 / Home 键（如有）", "PS 键"),
+    ("dpup", "十字键 上", "十字键 上"), ("dpdown", "十字键 下", "十字键 下"),
+    ("dpleft", "十字键 左", "十字键 左"), ("dpright", "十字键 右", "十字键 右"),
+    ("leftx", "左摇杆：向右推", "左摇杆"), ("lefty", "左摇杆：向下推", "左摇杆"),
+    ("rightx", "右摇杆：向右推", "右摇杆"),
+    ("righty", "右摇杆：向下推", "右摇杆"),
 ]
 STICKS = {"leftx", "lefty", "rightx", "righty"}
-# Names printed on the controller, by the kind the mapper reports ("kind" in its "controller" event). The
-# position stays in the name, so it still reads right if a pad is reported as the wrong kind. Any other
-# kind (a pad SDL has no layout for, such as a PS2 adapter or a generic DirectInput pad) keeps the
-# position names of ENTRIES: the window never guesses.
 LABELS = {
     "xbox": {
-        "a": "A (bottom)", "b": "B (right)", "x": "X (left)", "y": "Y (top)",
-        "leftshoulder": "LB (left shoulder)", "rightshoulder": "RB (right shoulder)",
-        "lefttrigger": "LT (left trigger)", "righttrigger": "RT (right trigger)",
-        "back": "View / Back (small left button)", "start": "Menu / Start (small right button)",
-        "leftstick": "LS (press the left stick in)", "rightstick": "RS (press the right stick in)",
-        "guide": "Xbox button (centre)",
+        "a": "A（下）", "b": "B（右）", "x": "X（左）", "y": "Y（上）",
+        "leftshoulder": "LB（左肩键）", "rightshoulder": "RB（右肩键）",
+        "lefttrigger": "LT（左扳机）", "righttrigger": "RT（右扳机）",
+        "back": "View / Back（左侧小键）", "start": "Menu / Start（右侧小键）",
+        "leftstick": "LS（按下左摇杆）", "rightstick": "RS（按下右摇杆）",
+        "guide": "Xbox 键（中央）",
     },
     "playstation": {
-        "a": "Cross (bottom)", "b": "Circle (right)", "x": "Square (left)", "y": "Triangle (top)",
-        "leftshoulder": "L1 (left shoulder)", "rightshoulder": "R1 (right shoulder)",
-        "lefttrigger": "L2 (left trigger)", "righttrigger": "R2 (right trigger)",
-        "back": "Share / Create (small left button)", "start": "Options (small right button)",
-        "leftstick": "L3 (press the left stick in)", "rightstick": "R3 (press the right stick in)",
-        "guide": "PS button (centre)",
+        "a": "叉号 ×（下）", "b": "圆圈 ○（右）", "x": "方块 □（左）", "y": "三角 △（上）",
+        "leftshoulder": "L1（左肩键）", "rightshoulder": "R1（右肩键）",
+        "lefttrigger": "L2（左扳机）", "righttrigger": "R2（右扳机）",
+        "back": "Share / Create（左侧小键）", "start": "Options（右侧小键）",
+        "leftstick": "L3（按下左摇杆）", "rightstick": "R3（按下右摇杆）",
+        "guide": "PS 键（中央）",
     },
 }
 
@@ -74,47 +70,45 @@ def pad_label(name, kind):
     label = LABELS.get(kind, {}).get(name)
     return label or next(pad for entry, pad, _game in ENTRIES if entry == name)
 # The four stick steps: entry, stick, direction to push, unit vector of that direction on screen.
-STICK_STEPS = [("leftx", "Left stick", "RIGHT", (1, 0)), ("lefty", "Left stick", "DOWN (toward you)", (0, 1)),
-               ("rightx", "Right stick", "RIGHT", (1, 0)), ("righty", "Right stick", "DOWN (toward you)", (0, 1))]
+STICK_STEPS = [("leftx", "左摇杆", "右", (1, 0)), ("lefty", "左摇杆", "下", (0, 1)),
+               ("rightx", "右摇杆", "右", (1, 0)), ("righty", "右摇杆", "下", (0, 1))]
 # The stick check: side sent to the mapper, stick, its two entries.
-CHECK_SIDES = [("left", "left stick", "leftx", "lefty"), ("right", "right stick", "rightx", "righty")]
+CHECK_SIDES = [("left", "左摇杆", "leftx", "lefty"), ("right", "右摇杆", "rightx", "righty")]
 
-# Every text of the window in one place (English, like the launcher's error messages).
 TEXT = {
-    "title": "Controller",
-    "idle": "Press Map all, then press each button on your controller when it is asked for.",
-    "idle_saved": "A custom mapping is in use. Press Map all to make a new one.",
-    "starting": "Looking for your controller...",
-    "choose": "More than one controller is connected. Choose the one to map:",
-    "button": "Press {pad} on your controller  ->  {game} in the game",
-    "stick": "{stick} ({n} of 4): push it straight {dir} and hold, then let go",
-    "stick_hint": "One straight push. Do not spin the stick in circles.",
-    "stick_waiting": "Waiting for you to push {dir}...",
-    "stick_moving": "Keep pushing {dir} until it stops, hold, then let go.",
-    "progress": "{n} of {total}  |  15 seconds without input skips this one",
-    "used": "That input is already used by another entry. Let go and press the right one.",
-    "stick_rotated": "That was a circle or a push back. Push straight {dir} and hold, then let go.",
-    "stick_two_axes": "The stick moved in two directions. Push straight {dir} and hold, then let go.",
-    "check": "Check your {stick}: push it up-right. The dot must go up-right too.",
-    "check_hint": "The dot and the label show what the game will receive. Compare them with your thumb. "
-                  "If they go another way, tick Flip below.",
-    "game_sees": "Game sees: {where}",
-    "center": "CENTER",
-    "flip_x": "Flip left / right", "flip_y": "Flip up / down",
-    "looks_right": "Looks right", "redo_stick": "Redo this stick",
-    "check_done": "Sticks checked. Press Done to save.",
-    "review": "All entries done. Check the list, then press Done to save.",
-    "saved": "Saved. The game uses this mapping from its next start.",
-    "cancelled": "Cancelled. Nothing was saved.",
-    "ended": "The mapper stopped without saving.",
-    "not_started": "The mapper could not start: {reason}",
-    "busy": "Finish or cancel the mapping in this window first.",
-    "set": "not set", "skipped": "skipped", "no_input": "skipped (no input)", "waiting": "press now",
-    "map_all": "Map all", "map_sticks": "Map sticks", "map_sticks_only": "Map sticks only", "skip": "Skip", "cancel": "Cancel", "reset": "Reset",
-    "done": "Done", "use": "Use this controller",
-    "kind_xbox": "{name}: buttons are shown with their Xbox names.",
-    "kind_playstation": "{name}: buttons are shown with their PlayStation names.",
-    "kind_other": "{name}: buttons are shown by where they are on the controller.",
+    "title": "手柄按键映射",
+    "idle": "点击“映射全部”，然后根据提示依次按下手柄上的对应按键。",
+    "idle_saved": "当前正在使用自定义手柄映射。点击“映射全部”可重新映射。",
+    "starting": "正在检测手柄……",
+    "choose": "检测到多个手柄，请选择要映射的手柄：",
+    "button": "请按下手柄上的 {pad}  →  游戏内对应 {game}",
+    "stick": "{stick}（第 {n}/4 步）：请直推向「{dir}」并保持片刻后松开",
+    "stick_hint": "请沿直线推到底，不要绕圈旋转摇杆。",
+    "stick_waiting": "等待向「{dir}」推动……",
+    "stick_moving": "继续向「{dir}」推到底，保持一下再松开。",
+    "progress": "第 {n} / {total} 项  |  15 秒无操作将自动跳过",
+    "used": "该按键已被其他项目占用，请松开并按下正确的按键。",
+    "stick_rotated": "检测到绕圈或回弹，请直接推向「{dir}」并保持后松开。",
+    "stick_two_axes": "摇杆同时偏移了两个方向，请直接推向「{dir}」并保持后松开。",
+    "check": "校验{stick}：请推向右上方，绿点也应当移向右上方。",
+    "check_hint": "绿点和方向文字表示游戏实际收到的方向，请与拇指方向对比；若方向相反，请勾选下方的反转选项。",
+    "game_sees": "游戏识别方向：{where}",
+    "center": "居中",
+    "flip_x": "反转左 / 右", "flip_y": "反转上 / 下",
+    "looks_right": "方向正确", "redo_stick": "重测此摇杆",
+    "check_done": "摇杆校验完成，点击“完成”保存。",
+    "review": "全部项目映射完成。确认列表无误后，点击“完成”保存。",
+    "saved": "已保存，下次启动游戏时生效。",
+    "cancelled": "已取消，未保存更改。",
+    "ended": "映射程序已停止，未保存。",
+    "not_started": "无法启动映射程序：{reason}",
+    "busy": "请先完成或取消当前窗口中的映射。",
+    "set": "未设置", "skipped": "已跳过", "no_input": "已跳过（无输入）", "waiting": "请按键",
+    "map_all": "映射全部", "map_sticks": "映射摇杆", "map_sticks_only": "仅映射摇杆", "skip": "跳过", "cancel": "取消", "reset": "重置",
+    "done": "完成", "use": "使用此手柄",
+    "kind_xbox": "{name}：已按 Xbox 按键名称显示。",
+    "kind_playstation": "{name}：已按 PlayStation 按键名称显示。",
+    "kind_other": "{name}：已按手柄物理位置显示。",
 }
 
 # The stick panel: canvas size, circle radius, animation timing (ms), and what counts as a direction.
@@ -125,9 +119,9 @@ STICK_FULL, SEES_DEADZONE, PUSH_SEEN = 32768, 8000, 4000
 
 def game_sees(x, y):
     """The direction the game receives from SDL values: y is negative when pushed up."""
-    vertical = "UP" if y < -SEES_DEADZONE else "DOWN" if y > SEES_DEADZONE else ""
-    horizontal = "LEFT" if x < -SEES_DEADZONE else "RIGHT" if x > SEES_DEADZONE else ""
-    return "-".join(part for part in (vertical, horizontal) if part) or TEXT["center"]
+    vertical = "上" if y < -SEES_DEADZONE else "下" if y > SEES_DEADZONE else ""
+    horizontal = "左" if x < -SEES_DEADZONE else "右" if x > SEES_DEADZONE else ""
+    return "".join(part for part in (horizontal, vertical) if part) or TEXT["center"]
 
 
 class MapperProcess:
@@ -194,9 +188,9 @@ class StickPanel(tk.Frame):
         self.canvas.create_oval(c - r, c - r, c + r, c + r, outline=self.dim, width=2)
         self.canvas.create_line(c - r, c, c + r, c, fill=self.dim, dash=(2, 4))
         self.canvas.create_line(c, c - r, c, c + r, fill=self.dim, dash=(2, 4))
-        for text, x, y in (("UP", c, c - r - 9), ("DOWN", c, c + r + 9), ("LEFT", c - r + 2, c - 9),
-                           ("RIGHT", c + r - 2, c - 9)):
-            self.canvas.create_text(x, y, text=text, fill=self.dim, font=("Segoe UI", 7))
+        for text, x, y in (("上", c, c - r - 9), ("下", c, c + r + 9), ("左", c - r + 2, c - 9),
+                           ("右", c + r - 2, c - 9)):
+            self.canvas.create_text(x, y, text=text, fill=self.dim, font=("PingFang SC", 8))
         self.arrow = self.canvas.create_line(c, c, c, c, fill=accent, width=4, arrow="last", state="hidden")
         self.guide_dot = self.canvas.create_oval(0, 0, 0, 0, fill="#ffffff", outline="", state="hidden")
         self.live_dot = self.canvas.create_oval(0, 0, 0, 0, fill="#5fbf6a", outline="", state="hidden")
@@ -367,7 +361,7 @@ class ControllerWindow(tk.Toplevel):
         style.map("Pad.Treeview.Heading", background=[("active", bg)])
         self.rows = ttk.Treeview(table, columns=("pad", "game", "set"), show="headings", height=12,
                                  selectmode="browse", style="Pad.Treeview")
-        for column, title, width in (("pad", "Controller", 250), ("game", "In game", 140), ("set", "Set", 110)):
+        for column, title, width in (("pad", "手柄按键", 250), ("game", "游戏内功能", 140), ("set", "当前映射", 110)):
             self.rows.heading(column, text=title)
             self.rows.column(column, width=width, anchor="w")
         scroll = ttk.Scrollbar(table, orient="vertical", command=self.rows.yview)
@@ -588,8 +582,8 @@ class ControllerWindow(tk.Toplevel):
         current = [step[0] for step in STICK_STEPS].index(target)
         for index, (label, (_name, stick, direction, _v)) in enumerate(zip(self.steps, STICK_STEPS)):
             marker = "► " if index == current else "   "
-            when = "now" if index == current else "done" if index < current else "next"
-            label.config(text=f"{marker}{index + 1}. {stick} → push {direction}  ({when})",
+            when = "当前" if index == current else "已完成" if index < current else "待测"
+            label.config(text=f"{marker}{index + 1}. {stick} → 向{direction}推（{when}）",
                          fg=self.stick.accent if index == current else self.stick.fg)
             label.pack(fill="x")
         self.you.config(text=TEXT["stick_waiting"].format(dir=self._step(target)[2]))

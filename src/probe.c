@@ -1087,7 +1087,7 @@ int main(int argc, char **argv) {
     runtime_thread_tcb_offset();
 #endif
     int cpu_only = 0, strict_imports = 0, check_imports = 0, game_hooks = 1;
-    unsigned timeout_seconds = 10;
+    unsigned timeout_seconds = 0;
     const char *content_profile=NULL, *app0=NULL, *user_dir=NULL, *dlc_dir=NULL, *patch_file=NULL, *isa_file=NULL, *pause_menu=NULL;
     const char *mounts[8]; int mount_count=0;
     for (int i = 2; i < argc; ++i) {

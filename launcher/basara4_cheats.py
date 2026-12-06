@@ -11,35 +11,35 @@ SOURCE_URL = "https://github.com/GoldHEN/GoldHEN_Cheat_Repository/blob/main/json
 
 CHEATS = {
     "gold": {
-        "name": "Gold Won't Decrease",
+        "name": "小判（金钱）不减",
         "writes": (
             (0x16BF800, "B89999990990E98CA226FF", "0000000000000000000000"),
             (0x929A91, "E96A5DD90090", "8988DC000000"),
         ),
     },
     "special_coin": {
-        "name": "Special coin x99999 in battle",
+        "name": "战斗中天货奖牌 x99999",
         "writes": (
             (0x12BF9E0, "C787E80200003F420F00E9C888D9FE", "000000000000000000000000000000"),
             (0x582B0, "E92B7726019090", "F001B7E8020000"),
         ),
     },
     "growth_points": {
-        "name": "Growth points won't decrease x10",
+        "name": "强化印笼不减（x10）",
         "writes": (
             (0x12BF800, "B89999990990E9D03024FF", "0000000000000000000000"),
             (0x5028D4, "E927CFDB009090", "412985B4060000"),
         ),
     },
     "weapon_points": {
-        "name": "Weapon points won't decrease x10",
+        "name": "武器强化点不减（x10）",
         "writes": (
             (0x12BF80D, "B89999090090E9B4172AFF", "0000000000000000000000"),
             (0x560FC6, "E942E8D50090", "8981E4000000"),
         ),
     },
     "weapon_rank_points": {
-        "name": "Weapon rank points won't decrease",
+        "name": "武器稀有度点数不减",
         "writes": (
             (0x12BF80D, "B89900000090E98FEE29FF", "0000000000000000000000"),
             (0x55E6A1, "E96711D60090", "8990E8000000"),

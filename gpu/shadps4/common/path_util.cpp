@@ -92,8 +92,9 @@ static auto UserPaths = [] {
         // If it doesn't exist, use the standard path for the platform instead.
         // NOTE: On Windows we currently just create the portable directory instead.
 #ifdef __APPLE__
-        user_dir =
-            std::filesystem::path(getenv("HOME")) / "Library" / "Application Support" / "shadPS4";
+        // spartanport: keep GPU caches in the portable user folder (do not touch shadPS4 App Support)
+        std::error_code dir_ec;
+        std::filesystem::create_directories(user_dir, dir_ec);
 #elif defined(__linux__)
         const char* xdg_data_home = getenv("XDG_DATA_HOME");
         if (xdg_data_home != nullptr && strlen(xdg_data_home) > 0) {
@@ -111,7 +112,7 @@ static auto UserPaths = [] {
     std::unordered_map<PathType, fs::path> paths;
 
     const auto create_path = [&](PathType shad_path, const fs::path& new_path) {
-        std::filesystem::create_directory(new_path);
+        std::error_code ec; std::filesystem::create_directories(new_path, ec);
         paths.insert_or_assign(shad_path, new_path);
     };
 

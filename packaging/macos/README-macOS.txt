@@ -1,22 +1,32 @@
 Sengoku Basara 4 Sumeragi — macOS Port (Apple Silicon)
+======================================================
+
+Quick Install:
+1. Drag "Sengoku Basara 4 Sumeragi.app" into your Applications folder.
+2. Because this open-source app is signed ad-hoc (not Apple-notarized), clear
+   macOS quarantine once in Terminal before opening:
+
+     xattr -cr "/Applications/Sengoku Basara 4 Sumeragi.app"
+
+3. Open the app, choose your UI language (English / 简体中文 / 繁體中文),
+   click "Browse..." to select your legally dumped decrypted PS4 CUSA01159
+   folder (containing eboot.bin, sce_module/, sce_sys/), and click PLAY.
 
 Requirements:
-- A Mac with Apple Silicon (M1 or newer)
-- macOS 26 (Tahoe) or newer (required by Mesa's KosmicKrisp Vulkan-on-Metal driver)
-- Rosetta 2 (installed automatically on first run, or via: softwareupdate --install-rosetta --agree-to-license)
-- Your own decrypted PS4 dump of Sengoku Basara 4 Sumeragi (CUSA01159: folder containing eboot.bin, sce_module/, sce_sys/)
+- Apple Silicon Mac (M1 or newer; Intel Macs are not supported)
+- macOS 26 (Tahoe) or newer (required by Mesa KosmicKrisp Vulkan-on-Metal)
+- Rosetta 2 (softwareupdate --install-rosetta --agree-to-license)
+- Your own decrypted PS4 dump of Sengoku Basara 4 Sumeragi (CUSA01159)
 
-Building from source:
-1. Build the x86-64 dependencies (Vulkan Loader, KosmicKrisp, SDL3, FFmpeg, etc.) once:
-   bash packaging/macos/build-deps.sh
-2. Compile the macOS x86-64 native runtime and GPU library:
-   bash build.sh
-3. Launch the GUI launcher (requires Homebrew python-tk):
-   brew install python-tk
-   python3 launcher/basara4_launcher.py
+Data Location:
+- Saves, settings, shader cache, logs, and prepared game images are stored in:
+  ~/Library/Application Support/Sengoku Basara 4 Sumeragi/
 
-Notes:
-- The original PS4 x86-64 game code executes under Rosetta 2 with ROSETTA_ADVERTISE_AVX=1.
-- Graphics run through shadPS4's Vulkan video core backed by Mesa's KosmicKrisp (Vulkan on Metal).
-- Start at 720p with 60 FPS limit; raise resolution depending on your Apple Silicon GPU core count.
-- Press Insert or ` (grave/tilde key) or R3 + L2 on a controller to open the in-game overlay menu.
+In-Game Shortcuts:
+- ` (grave/tilde), Insert, or Controller R3 + L2 : Open in-game overlay menu
+- F12                                            : Save screenshot
+- F11 (when Tracer is enabled)                   : Capture render trace
+
+License & Credits:
+- GNU GPL v2.0 or later (see LICENSE and NOTICE.md).
+- Upstream: https://github.com/razzconnect/basara4-native-pc

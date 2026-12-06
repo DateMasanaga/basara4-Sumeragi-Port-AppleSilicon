@@ -44,3 +44,8 @@ RELEASING.md
 /.claude/
 CLAUDE.md
 AGENTS.md
+.DS_Store
+bin/
+*.app/
+*.dmg
+*.dmg.sha256

@@ -1,92 +1,80 @@
-# 《战国 BASARA 4 皇》PC / macOS 原生移植版（Basara 4 Native Port）
+# 《战国 BASARA 4 皇》macOS（Apple Silicon）原生移植版
 
-[English](README.md) | **简体中文**
+<div align="center">
 
-《战国 BASARA 4 皇》（PlayStation 4，`CUSA01159`）的开源原生移植版与启动器，支持 **Windows 10/11** 及 **macOS（Apple Silicon）**。
+![macOS](https://img.shields.io/badge/Platform-macOS%20Apple%20Silicon-000000?logo=apple)
+![SwiftUI](https://img.shields.io/badge/Launcher-Native%20SwiftUI%20(.app)-F05138?logo=swift)
+![Vulkan](https://img.shields.io/badge/Graphics-Vulkan%201.3%20(KosmicKrisp)-E10019?logo=vulkan)
+![Languages](https://img.shields.io/badge/UI-EN%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-C9A24A)
+![License](https://img.shields.io/badge/License-GPL%20v2.0%2B-blue.svg)
 
-游戏原有的 PS4 x86-64 代码无需传统模拟即可直接执行（在 Apple Silicon Mac 上通过 Rosetta 2 高效运行）。PlayStation 4 系统库通过原生 C/C++ 逐函数重新实现，GPU 渲染指令实时转换为 Vulkan 1.3（macOS 上通过 Mesa KosmicKrisp 在 Metal 上运行）。
+</div>
 
-> **不包含任何受版权保护的游戏文件。** 你必须提供自己从 PlayStation 4 主机合法提取的游戏 dump（测试版本：`CUSA01159`）。
+[English](README.md) | **简体中文** | [繁體中文](README.zh-TW.md)
+
+《战国 BASARA 4 皇》（PlayStation 4，`CUSA01159`）的开源 macOS（Apple Silicon）原生移植版及独立原生 SwiftUI `.app` 启动器。
+
+游戏原有的 PS4 x86-64 代码在 Apple Silicon Mac 上通过 Rosetta 2 直接运行，无需传统 CPU 模拟；PS4 系统库由原生 C/C++ 逐函数重实现，音频由软件 Ngs2 + LibAtrac9 经 SDL3/CoreAudio 输出，GPU 渲染指令通过 Mesa **KosmicKrisp**（Vulkan-on-Metal）实时转换为 Vulkan 1.3。
+
+> **不包含任何受版权保护的游戏文件。** 你必须提供自己从 PlayStation 4 主机合法提取的已解密游戏目录（测试版本：`CUSA01159`）。
 >
-> 本项目源自 Razz 创建的开源逆向与游戏保存项目 [razzconnect/basara4-native-pc](https://github.com/razzconnect/basara4-native-pc)，macOS（Apple Silicon）适配参考了上游 [SpartanPort-macOS](https://github.com/Fleurat/SpartanPort-macOS) 方案。本项目与 Capcom 或 Sony Interactive Entertainment 没有任何关联。
+> 本项目基于 Razz 的开源项目 [razzconnect/basara4-native-pc](https://github.com/razzconnect/basara4-native-pc)，macOS 适配参考了 [Fleurat/SpartanPort-macOS](https://github.com/Fleurat/SpartanPort-macOS)。与 Capcom 或 Sony Interactive Entertainment 无任何关联。
+
+---
 
 ## 核心特性
 
-- **原生 CPU 执行**：无 CPU 解释器或传统模拟器开销，直接运行游戏原版 x86-64 指令（Apple Silicon Mac 通过 Rosetta 2 执行）。
-- **软件 Ngs2 音频引擎**：逆向实现的软件 Ngs2 音频图，支持多声道 ATRAC9 流、LibAtrac9 解码、语音合成、PCM 播放与子混音，通过 SDL3 输出音频（macOS 端已适配 CoreAudio 缓冲策略）。
-- **Vulkan 1.3 图形转换**：将 PS4 AMD GCN 着色器字节码与绘制调用实时转换为 SPIR-V / Vulkan 1.3（macOS 上通过 Mesa KosmicKrisp 驱动在 Apple Metal 上运行）。
-- **自定义图形启动器**：支持分辨率选择、显示模式、各向异性过滤、FSR 1 缩放、RCAS 锐化、金手指、DLC 管理与键鼠/手柄映射。
-- **解锁帧率上限**：内置内存补丁（`basara4_patches.py`），自动定位并解除引擎内置 60 FPS 帧率上限，支持 90、120、144、165、240 及无上限帧率。
-- **GoldHEN 金手指**：支持 `CUSA01159` 01.02 更新版本的常用金手指（作者：Q8Despair），支持多项同时开启且互不冲突。
-- **AMD FSR 1 与 RCAS 锐化**：支持将 720p/900p/1080p 画面清晰缩放至 1440p 或 4K。
-- **最高 16x 各向异性过滤**：显著改善战场地面与远景贴图清晰度。
-- **自动镜像准备流程**：首次启动自动完成 `prepare.py`、`link_libc.py`、`link_modules.py`、`content_profile.py` 等重定位与链接流程，不修改原始游戏 dump。
+- **独立原生 SwiftUI `.app` 启动器**：原生 `arm64` 界面内置完整运行环境（`basara4-core`、`libspartanportgpu.dylib`、Mesa KosmicKrisp、SDL3、FFmpeg），可直接拖入「应用程序」双击启动，无需安装 Homebrew 或 `python-tk`。
+- **英 / 简 / 繁三语即时切换**：支持在界面与菜单栏一键切换 **English**、**简体中文**、**繁體中文**，并自动同步游戏内叠加层语言（`SPARTAN_UI_LANGUAGE`）。
+- **独立便携数据目录**：存档、配置、着色器缓存、日志和构建镜像存放在 `~/Library/Application Support/Sengoku Basara 4 Sumeragi`（同时提供可选的 **导入现有数据…** 工具方便老用户迁移，新用户直接跳过即可）。
+- **高帧率与分辨率自定义**：支持 360p–4K 渲染分辨率（MT Framework 20px tile 对齐）、60 / 90 / 120 / 144 / 165 / 240 / 无上限帧率解锁补丁、AMD FSR 1、RCAS 锐化及最高 16x 各向异性过滤。
+- **作弊码、DLC 管理与输入设置**：内置 `CUSA01159` 01.02 版 GoldHEN 作弊选项（作者：**Q8Despair**）、已解包 DLC 扫描器、主流手柄即插即用（DualSense / DualShock 4 / Xbox / Switch Pro）、键鼠双人模式及实时键鼠按键重映射。
+- **崩溃诊断与脱敏报告**：游戏异常退出时自动分析日志并生成已脱敏的诊断 `.zip` 报告包。
+
+---
 
 ## 系统要求
-
-### macOS（Apple Silicon）
 
 | 项目 | 要求 |
 |---|---|
 | **芯片** | Apple Silicon（M1 或更新机型；不支持 Intel Mac） |
 | **操作系统** | macOS 26 (Tahoe) 或更高版本（Mesa KosmicKrisp 驱动要求） |
-| **转译环境** | Rosetta 2（首次运行自动提示安装，或执行 `softwareupdate --install-rosetta --agree-to-license`） |
-| **图形后端** | Mesa KosmicKrisp（Vulkan-on-Metal，自动打包于 `bin/vulkan/` 或由 `build-deps.sh` 编译） |
-| **内存与存储** | 建议 16 GB 统一内存，约 20 GB 可用磁盘空间 |
-| **游戏文件** | 合法提取的已解密 PS4《战国 BASARA 4 皇》（`CUSA01159`）目录（包含 `eboot.bin`、`sce_module/`、`sce_sys/`） |
+| **转译环境** | Rosetta 2（`softwareupdate --install-rosetta --agree-to-license`） |
+| **内存与存储** | 建议 16 GB 统一内存，约 30 GB 可用磁盘空间 |
+| **游戏文件** | 合法提取的已解密 PS4《战国 BASARA 4 皇》（`CUSA01159`）目录（内含 `eboot.bin`、`sce_module/`、`sce_sys/`） |
 
-### Windows
+---
 
-| 项目 | 最低配置 | 推荐配置 |
-|---|---|---|
-| **操作系统** | Windows 10 64 位（1903 及以上） | Windows 10/11 64 位 |
-| **处理器** | 支持 AVX 的 64 位 CPU（Intel Sandy Bridge / AMD FX 及以上） | 6 核 12 线程现代 CPU |
-| **显卡** | 支持 Vulkan 1.3（GTX 1060 / RX 580） | RTX 2060 / RX 6600 及以上 |
-| **内存** | 8 GB RAM | 16 GB RAM |
+## 快速开始（直接下载 `.app`）
 
-## macOS 快速开始
-
-1. **准备游戏 dump**：将已解密的 PS4 游戏目录（内含 `eboot.bin`、`sce_module/`、`sce_sys/`）放到项目下的 `game/` 文件夹，或在启动器中点击 **Browse…** 选择目录。
-2. **启动游戏**：
+1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 页面下载 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.1.0.dmg`**。
+2. 双击打开 `.dmg`，将 **`Sengoku Basara 4 Sumeragi.app`** 拖入 **`Applications（应用程序）`**。
+3. 由于开源构建采用本地 ad-hoc 签名（未经 Apple 公证），首次打开前请在终端执行一次去除隔离属性命令：
    ```bash
-   python3 launcher/basara4_launcher.py
+   xattr -cr "/Applications/Sengoku Basara 4 Sumeragi.app"
    ```
-3. **首次启动准备**：在启动器中选择游戏目录、分辨率（Apple Silicon 建议先从 **720p** 或 **1080p Native**、**60 FPS** 开始测试）后点击 **PLAY**。首次启动会自动在 `out/` 生成链接镜像（约 30–60 秒），之后可秒开。
+4. 双击启动 **Sengoku Basara 4 Sumeragi.app**，在左侧选择界面语言（**English / 简体中文 / 繁體中文**），点击 **浏览…** 选择已解密的 `CUSA01159` 游戏目录，然后点击 **开始游戏**。
+   - 首次启动会自动在应用数据目录构建链接镜像（约 30–60 秒），之后可秒开。
+   - Apple Silicon 建议先以 **720p** 或 **1080p 原生**、**60 帧** 开始测试。
 
-### DLC 支持
-
-启动器会自动检测安装目录旁边的 `DLC/` 文件夹（不存在时检测 `user/dlc/`），也可点击 **Manage DLC…** 手动选择父目录。每个 DLC 需解压在以 16 位 entitlement label 命名的子文件夹内，且包含 `sce_sys/param.sfo`（不直接读取原始 `.pkg` 文件）。
-
-## 启动器主要设置
-
-| 选项 | 可选值 | 说明 |
-|---|---|---|
-| **Display Mode** | Windowed / Borderless fullscreen / Exclusive fullscreen | 窗口模式、无边框全屏或独占全屏 |
-| **Resolution** | 360p ~ 1080p Native / 1440p / 1800p / 4K | 渲染/窗口分辨率（低于 1080p 会自动打内部渲染分辨率补丁） |
-| **Upscaling** | Off / FSR 1 | AMD FSR 1 画面缩放 |
-| **Sharpening (RCAS)** | 开 / 关 | 自适应对比度锐化滤镜 |
-| **Anisotropic** | Off / 2x / 4x / 8x / 16x | 各向异性贴图过滤 |
-| **Frame limit** | 60（默认）/ 90 / 120 / 144 / 165 / 240 / Unlimited | 超过 60 时通过内存补丁解除内置帧率限制 |
-| **VSync** | 开 / 关 | 垂直同步 |
-| **Tracer** | 开 / 关 | 开启渲染追踪、F11 抓帧与音频调试日志（`user/audio_debug.log`） |
-| **Cheats** | 金币、天货金币、强化点数、武器点数、铭/等级点数 | 针对 `CUSA01159` 01.02 更新的 GoldHEN 金手指 |
+---
 
 ## 游戏内快捷键
 
-- **Insert**、**`` ` ``**（macOS 键盘左上角波浪/反引号键）或手柄 **R3 + L2**：打开游戏内设置菜单（可实时调整 FSR、各向异性过滤等）。
-- **F12**：截图并保存至 `user/`。
-- **L1 / R1**（或 **Q / E**）：切换游戏内菜单标签页。
-- **F11**（开启 Tracer 时）：记录渲染帧抓取与音频时间戳标记。
+- **`` ` ``（左上角反引号键）**、**Insert** 或手柄 **R3 + L2**：打开/关闭游戏内设置叠加层菜单
+- **Q / E** 或 **L1 / R1**：切换游戏内菜单标签页
+- **F12**：截图并保存至 `~/Library/Application Support/Sengoku Basara 4 Sumeragi/user/screenshots`
+- **F11**（开启渲染追踪时）：捕获渲染帧追踪与纯净截图
 
-## 从源码编译
+---
 
-### macOS（Apple Silicon）
+## 从源码编译（macOS Apple Silicon）
 
-1. 安装 Homebrew 编译工具：
+1. 通过 Homebrew 安装编译工具：
    ```bash
-   brew install cmake ninja glslang pkgconf boost llvm spirv-tools spirv-llvm-translator python-tk
+   brew install cmake ninja glslang pkgconf boost llvm spirv-tools spirv-llvm-translator
    ```
-2. 首次编译 x86-64 依赖库（Vulkan Loader、Mesa KosmicKrisp、SDL3、FFmpeg、Zydis 等，约需 10–20 分钟）：
+2. 首次编译 x86-64 依赖库（Vulkan Loader、Mesa KosmicKrisp、SDL3、FFmpeg、Zydis，约需 10–20 分钟）：
    ```bash
    bash packaging/macos/build-deps.sh
    ```
@@ -94,22 +82,18 @@
    ```bash
    bash build.sh
    ```
-   编译产物位于 `out/basara4-core`、`out/gpu/libspartanportgpu.dylib` 及 `out/kosmickrisp_mesa_icd.json`。
+4. 编译并签名原生 SwiftUI `.app`：
+   ```bash
+   bash macos-app/build-app.sh
+   ```
+   产物将生成于项目根目录：`Sengoku Basara 4 Sumeragi.app`。
 
-### Windows（MSYS2 CLANG64）
-
-```bash
-bash build.sh
-python packaging/basara4/make_package.py --out dist/basara4-windows
-```
-
-## 故障排查与日志
-
-- `user/last_run.log`：核心运行时日志（初始化、着色器编译、崩溃回溯）。
-- `user/prepare.log`：首次镜像准备与重定位日志。
-- `user/audio_debug.log`：开启 Tracer 后的 Ngs2 音频调试日志。
-- 更多说明请参见 [docs/BUG-SCAN-GUIDE.md](docs/BUG-SCAN-GUIDE.md) 与 [docs/AUDIO-VERIFICATION.md](docs/AUDIO-VERIFICATION.md)。
+---
 
 ## 致谢与许可证
 
-本项目采用 **GNU General Public License v2.0 or later**（[LICENSE](LICENSE)）开源许可。完整上游声明与第三方组件版权请参见 [NOTICE.md](NOTICE.md)。
+- **上游项目**：[razzconnect/basara4-native-pc](https://github.com/razzconnect/basara4-native-pc)（Razz）
+- **macOS 适配参考**：[Fleurat/SpartanPort-macOS](https://github.com/Fleurat/SpartanPort-macOS)
+- **图形核心**：shadPS4 与 Mesa KosmicKrisp
+- **GoldHEN 作弊码（`CUSA01159` 01.02）**：Q8Despair
+- **开源许可**：**GNU General Public License v2.0 or later**（[LICENSE](LICENSE)），完整第三方声明见 [NOTICE.md](NOTICE.md)。

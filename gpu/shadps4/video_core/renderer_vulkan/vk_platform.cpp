@@ -25,6 +25,7 @@
 #include "video_core/renderer_vulkan/vk_dlss.h"
 
 #ifdef __APPLE__
+#include <dlfcn.h>
 #include <mach-o/dyld.h>
 #endif
 
@@ -267,9 +268,15 @@ vk::UniqueInstance CreateInstance(Frontend::WindowSystemType window_type, bool e
     spartanport_macos_vulkan_driver();
 #endif
 
+#if defined(__APPLE__)
+    auto get_proc = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(RTLD_DEFAULT, "vkGetInstanceProcAddr"));
+    ASSERT_MSG(get_proc != nullptr, "Failed to resolve vkGetInstanceProcAddr from linked Vulkan loader");
+    VULKAN_HPP_DEFAULT_DISPATCHER.init(get_proc);
+#else
     static vk::detail::DynamicLoader dl;
     VULKAN_HPP_DEFAULT_DISPATCHER.init(
         dl.getProcAddress<PFN_vkGetInstanceProcAddr>("vkGetInstanceProcAddr"));
+#endif
 
     const auto [available_version_result, available_version] =
         VULKAN_HPP_DEFAULT_DISPATCHER.vkEnumerateInstanceVersion
