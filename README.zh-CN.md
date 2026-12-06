@@ -47,7 +47,7 @@
 
 ## 快速开始（直接下载 `.app`）
 
-1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 页面下载 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.1.1.dmg`**。
+1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 页面下载 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.1.dmg`**。
 2. 双击打开 `.dmg`，将 **`Sengoku Basara 4 Sumeragi.app`** 拖入 **`Applications（应用程序）`**。
 3. 由于开源构建采用本地 ad-hoc 签名（未经 Apple 公证），首次打开前请在终端执行一次去除隔离属性命令：
    ```bash

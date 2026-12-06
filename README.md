@@ -47,7 +47,7 @@ The original PS4 x86-64 game code executes natively via Rosetta 2 without tradit
 
 ## Quick Start (Prebuilt `.app`)
 
-1. Download **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.1.1.dmg`** from the [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) page.
+1. Download **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.1.dmg`** from the [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) page.
 2. Open the `.dmg` and drag **`Sengoku Basara 4 Sumeragi.app`** into **`Applications`**.
 3. Clear macOS Gatekeeper quarantine once in Terminal (the open-source build uses ad-hoc signing):
    ```bash
