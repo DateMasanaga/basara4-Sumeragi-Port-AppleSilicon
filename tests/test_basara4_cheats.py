@@ -7,7 +7,7 @@ from unittest import mock
 
 from paths import ROOT
 
-sys.path.insert(0, str(ROOT / "launcher"))
+sys.path.insert(0, str(ROOT / "macos-app" / "Resources"))
 
 from basara4_cheats import (
     AUTHOR, BASE_ADDRESS, CHEATS, SOURCE_URL, compile_cheats, game_version,

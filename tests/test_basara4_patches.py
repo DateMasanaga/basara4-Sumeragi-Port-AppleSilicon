@@ -14,7 +14,7 @@ from pathlib import Path
 
 from paths import ROOT
 
-sys.path.insert(0, str(ROOT / "launcher"))
+sys.path.insert(0, str(ROOT / "macos-app" / "Resources"))
 import basara4_patches as bp  # noqa: E402
 
 SITES = {

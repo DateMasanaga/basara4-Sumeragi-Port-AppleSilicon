@@ -72,20 +72,8 @@ swiftc \
     "${SWIFT_SOURCES[@]}"
 strip -S "$WORK/$EXEC_NAME"
 
-echo "==> Generating macOS .icns app icon from launcher/basara4.ico..."
-/usr/bin/python3 - "$REPO_ROOT/launcher/basara4.ico" "$WORK/base_icon.png" <<'PY'
-import struct, sys, pathlib
-ico = pathlib.Path(sys.argv[1]).read_bytes()
-out = pathlib.Path(sys.argv[2])
-_, _, count = struct.unpack_from("<HHH", ico, 0)
-best = None
-for i in range(count):
-    w, h, _, _, _, bpp, size, off = struct.unpack_from("<BBBBHHII", ico, 6 + i * 16)
-    dim = (w or 256) * (h or 256)
-    if best is None or dim > best[0]:
-        best = (dim, ico[off:off + size])
-out.write_bytes(best[1])
-PY
+echo "==> Generating macOS .icns app icon from macos-app/Resources/AppIconSource.png..."
+cp "$SCRIPT_DIR/Resources/AppIconSource.png" "$WORK/base_icon.png"
 
 # Render a crisp 1024x1024 macOS squircle-masked icon with subtle shadow using CoreGraphics via Swift
 cat > "$WORK/make_squircle.swift" <<'SWIFT'
@@ -257,10 +245,9 @@ PY
 for py in prepare.py link_libc.py link_modules.py content_profile.py isa_rewrite.py; do
     cp "$REPO_ROOT/scripts/$py" "$RES_DIR/scripts/$py"
 done
-for py in basara4_patches.py basara4_cheats.py basara4_dlc.py; do
-    cp "$REPO_ROOT/launcher/$py" "$RES_DIR/launcher_py/$py"
+for py in basara4_patches.py basara4_cheats.py basara4_dlc.py patch_runner.py; do
+    cp "$SCRIPT_DIR/Resources/$py" "$RES_DIR/launcher_py/$py"
 done
-cp "$SCRIPT_DIR/Resources/patch_runner.py" "$RES_DIR/launcher_py/patch_runner.py"
 chmod +x "$RES_DIR/launcher_py/patch_runner.py"
 
 # Licenses & notices
