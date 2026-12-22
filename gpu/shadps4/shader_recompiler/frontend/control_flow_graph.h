@@ -57,7 +57,8 @@ class CFG {
     using iterator = BlockList::iterator;
 
 public:
-    explicit CFG(Common::ObjectPool<Block>& block_pool, std::span<const GcnInst> inst_list);
+    explicit CFG(Common::ObjectPool<Block>& block_pool, std::span<const GcnInst> inst_list,
+                 bool is_fragment = false);
 
     [[nodiscard]] iterator begin() {
         return blocks.begin();
@@ -74,6 +75,7 @@ private:
     void LinkBlocks();
     void SplitDivergenceScopes();
     void RemoveUnreachableBlocks();
+    void ConvertWqmBranches();
 
     void AddLabel(Label address) {
         const auto it = std::ranges::find(labels, address);

@@ -17,6 +17,12 @@ enum class Condition : u32 {
     Vccnz,
     Execz,
     Execnz,
+    WqmExecz,
+    WqmExecnz,
+    WqmScc0,
+    WqmScc1,
+    WqmVccz,
+    WqmVccnz,
 };
 
 constexpr std::string_view NameOf(Condition condition) {
@@ -37,6 +43,18 @@ constexpr std::string_view NameOf(Condition condition) {
         return "Execz";
     case Condition::Execnz:
         return "Execnz";
+    case Condition::WqmExecz:
+        return "WqmExecz";
+    case Condition::WqmExecnz:
+        return "WqmExecnz";
+    case Condition::WqmScc0:
+        return "WqmScc0";
+    case Condition::WqmScc1:
+        return "WqmScc1";
+    case Condition::WqmVccz:
+        return "WqmVccz";
+    case Condition::WqmVccnz:
+        return "WqmVccnz";
     default:
         UNREACHABLE();
     }
