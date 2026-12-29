@@ -2,6 +2,7 @@ import AppKit
 import CryptoKit
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum ImageState {
     case missingEboot
@@ -44,7 +45,7 @@ struct ImportInspection {
 
 @MainActor
 final class LauncherEngine: ObservableObject {
-    static let version = "1.0.2"
+    static let version = "1.0.3"
     static let appSupportName = "Sengoku Basara 4 Sumeragi"
 
     // MARK: - Published UI State
@@ -66,6 +67,10 @@ final class LauncherEngine: ObservableObject {
     @Published var dlcDirPath: String = "" {
         didSet { refreshDlcRecords() }
     }
+    @Published var patchesDirPath: String = "" {
+        didSet { refreshPatchRecords() }
+    }
+    @Published var disabledPatches: Set<String> = []
     @Published var displayMode: DisplayMode = .windowed
     @Published var resolution: ResolutionPreset = .p720
     @Published var fpsLimit: FpsLimit = .fps60
@@ -93,6 +98,10 @@ final class LauncherEngine: ObservableObject {
     @Published var coverImage: NSImage? = nil
     @Published var backdropImage: NSImage? = nil
     @Published var dlcRecords: [DlcRecord] = []
+    @Published var patchRecords: [PatchRecord] = []
+    @Published var isImportingPatch: Bool = false
+    @Published var patchImportProgress: Double = 0
+    @Published var patchImportStatus: String = ""
     @Published var hasCustomPadMapping: Bool = false
 
     @Published var isPreparing: Bool = false
@@ -136,12 +145,22 @@ final class LauncherEngine: ObservableObject {
     let reportsDir: URL
     let savesDir: URL
     let defaultDlcDir: URL
+    let defaultPatchesDir: URL
     let mappingFile: URL
     let windowIconFile: URL
     let stampFile: URL
 
     var coreExecutable: URL {
         binDir.appendingPathComponent("basara4-core")
+    }
+
+    var patchToolExecutable: URL {
+        binDir.appendingPathComponent("basara4-patch-tool")
+    }
+
+    var activePatchesDir: URL {
+        let trimmed = patchesDirPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? defaultPatchesDir : URL(fileURLWithPath: trimmed)
     }
 
     var kosmicKrispIcd: URL {
@@ -174,6 +193,7 @@ final class LauncherEngine: ObservableObject {
         self.reportsDir = userDir.appendingPathComponent("reports", isDirectory: true)
         self.savesDir = userDir.appendingPathComponent("savedata", isDirectory: true)
         self.defaultDlcDir = userDir.appendingPathComponent("dlc", isDirectory: true)
+        self.defaultPatchesDir = userDir.appendingPathComponent("patches/CUSA01159", isDirectory: true)
         self.mappingFile = userDir.appendingPathComponent("gamepad_mapping.txt")
         self.windowIconFile = userDir.appendingPathComponent("window_icon.bmp")
         self.stampFile = outDir.appendingPathComponent("prepared.json")
@@ -185,6 +205,7 @@ final class LauncherEngine: ObservableObject {
         loadConfiguration()
         loadIniIntoUI()
         refreshGameMetadataAndArt()
+        refreshPatchRecords()
         refreshImageState()
         refreshDlcRecords()
         refreshPadStatus()
@@ -195,7 +216,7 @@ final class LauncherEngine: ObservableObject {
 
     private func ensureBaseDirectories() {
         let fm = FileManager.default
-        for dir in [appSupportDir, userDir, outDir, defaultDlcDir, savesDir, capturesDir, reportsDir] {
+        for dir in [appSupportDir, userDir, outDir, defaultDlcDir, defaultPatchesDir, savesDir, capturesDir, reportsDir] {
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         }
     }
@@ -359,6 +380,8 @@ final class LauncherEngine: ObservableObject {
 
         gamePath = cfg.game
         dlcDirPath = cfg.dlc_dir.isEmpty ? defaultDlcDir.path : cfg.dlc_dir
+        patchesDirPath = cfg.patches_dir.isEmpty ? defaultPatchesDir.path : cfg.patches_dir
+        disabledPatches = Set(cfg.disabled_patches)
         displayMode = DisplayMode(rawValue: cfg.display_mode) ?? .windowed
         resolution = ResolutionPreset(rawValue: cfg.resolution) ?? .p720
         fpsLimit = FpsLimit(rawValue: cfg.fps_limit) ?? .fps60
@@ -380,6 +403,9 @@ final class LauncherEngine: ObservableObject {
         cfg.game = gamePath.trimmingCharacters(in: .whitespacesAndNewlines)
         cfg.dlc_dir = dlcDirPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? defaultDlcDir.path : dlcDirPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        cfg.patches_dir = patchesDirPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? defaultPatchesDir.path : patchesDirPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        cfg.disabled_patches = disabledPatches.sorted()
         cfg.display_mode = displayMode.rawValue
         cfg.vsync = vsync
         cfg.fps_limit = fpsLimit.rawValue
@@ -500,7 +526,13 @@ final class LauncherEngine: ObservableObject {
             let dir = URL(fileURLWithPath: trimmed)
             let meta = SfoParser.readGameMeta(gameDir: dir)
             gameTitleId = meta.titleId ?? "CUSA01159"
-            gameAppVer = meta.appVer ?? ""
+            var effectiveVer = meta.appVer ?? ""
+            for rec in patchRecords where rec.valid && rec.enabled {
+                if !rec.appVer.isEmpty && rec.appVer.lowercased() != "mod" {
+                    effectiveVer = rec.appVer
+                }
+            }
+            gameAppVer = effectiveVer
 
             let iconUrl = dir.appendingPathComponent("sce_sys/icon0.png")
             if let img = NSImage(contentsOf: iconUrl) {
@@ -525,13 +557,21 @@ final class LauncherEngine: ObservableObject {
             imageState = .missingEboot
             return
         }
-        let eboot = URL(fileURLWithPath: trimmed).appendingPathComponent("eboot.bin")
+        let baseURL = URL(fileURLWithPath: trimmed)
+        let baseEboot = baseURL.appendingPathComponent("eboot.bin")
         let fm = FileManager.default
-        guard fm.fileExists(atPath: eboot.path) else {
+        guard fm.fileExists(atPath: baseEboot.path) else {
             imageState = .missingEboot
             return
         }
-        if Self.checkImageReady(ebootURL: eboot, outDir: outDir, stampFile: stampFile) {
+        var effectiveEboot = baseEboot
+        for rec in patchRecords where rec.valid && rec.enabled && rec.hasEboot {
+            let cand = rec.folderPath.appendingPathComponent("eboot.bin")
+            if fm.fileExists(atPath: cand.path) {
+                effectiveEboot = cand
+            }
+        }
+        if Self.checkImageReady(ebootURL: effectiveEboot, outDir: outDir, stampFile: stampFile) {
             imageState = .ready
         } else {
             imageState = .needsPrepare
@@ -541,6 +581,377 @@ final class LauncherEngine: ObservableObject {
     func refreshDlcRecords() {
         let folder = URL(fileURLWithPath: dlcDirPath.isEmpty ? defaultDlcDir.path : dlcDirPath)
         dlcRecords = SfoParser.scanDlcDirectory(folder)
+    }
+
+    // MARK: - Patch / Update Manager (.pkg & Unpacked Folders)
+    private struct PatchScanPayload: Decodable {
+        struct Entry: Decodable {
+            let folder_name: String
+            let folder_path: String
+            let title: String
+            let title_id: String
+            let app_ver: String
+            let content_id: String
+            let category: String
+            let file_count: Int
+            let has_eboot: Bool
+            let is_loose_mod: Bool
+            let valid: Bool
+            let error: String
+        }
+        let ok: Bool
+        let entries: [Entry]?
+    }
+
+    private static func sanitizeFolderName(_ raw: String) -> String {
+        var out = ""
+        for ch in raw {
+            if ch.isASCII && (ch.isLetter || ch.isNumber || ch == "_" || ch == "-" || ch == ".") {
+                out.append(ch)
+            } else if ch == " " {
+                out.append("_")
+            }
+        }
+        while out.first == "." || out.first == "_" { out.removeFirst() }
+        while out.last == "." || out.last == "_" { out.removeLast() }
+        if out.isEmpty { out = "patch" }
+        if out.count > 64 { out = String(out.prefix(64)) }
+        return out
+    }
+
+    func refreshPatchRecords() {
+        let fm = FileManager.default
+        let dir = activePatchesDir
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        var parsed: [PatchRecord] = []
+        if fm.isExecutableFile(atPath: patchToolExecutable.path) {
+            let res = Self.runSubprocess(
+                executable: patchToolExecutable.path,
+                arguments: ["scan", dir.path, "--title-id", gameTitleId],
+                logHandle: nil
+            )
+            if res.exitCode == 0,
+               let data = res.stdout.data(using: .utf8),
+               let payload = try? JSONDecoder().decode(PatchScanPayload.self, from: data),
+               payload.ok,
+               let items = payload.entries {
+                parsed = items.map { item in
+                    PatchRecord(
+                        folderName: item.folder_name,
+                        folderPath: URL(fileURLWithPath: item.folder_path),
+                        title: item.title,
+                        titleId: item.title_id,
+                        appVer: item.app_ver,
+                        contentId: item.content_id,
+                        category: item.category,
+                        fileCount: item.file_count,
+                        hasEboot: item.has_eboot,
+                        isLooseMod: item.is_loose_mod,
+                        valid: item.valid,
+                        error: item.error,
+                        enabled: item.valid && !disabledPatches.contains(item.folder_name)
+                    )
+                }
+            }
+        } else if let children = try? fm.contentsOfDirectory(
+            at: dir,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) {
+            for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                guard (try? child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                let fname = child.lastPathComponent
+                let hasEboot = fm.fileExists(atPath: child.appendingPathComponent("eboot.bin").path)
+                let sfoURL = child.appendingPathComponent("sce_sys/param.sfo")
+                let hasSfo = fm.fileExists(atPath: sfoURL.path)
+                if hasSfo, let sfoData = try? Data(contentsOf: sfoURL), let vals = try? SfoParser.parse(sfoData) {
+                    let cat = vals["CATEGORY"] ?? ""
+                    let tid = vals["TITLE_ID"] ?? ""
+                    let title = vals["TITLE"] ?? fname
+                    let appVer = vals["APP_VER"] ?? vals["VERSION"] ?? ""
+                    let cid = vals["CONTENT_ID"] ?? ""
+                    var valid = true
+                    var err = ""
+                    if cat == "ac" {
+                        valid = false
+                        err = "DLC package (CATEGORY=ac); use Manage DLC"
+                    } else if !tid.isEmpty && tid != gameTitleId {
+                        valid = false
+                        err = "TITLE_ID \(tid) != \(gameTitleId)"
+                    }
+                    parsed.append(PatchRecord(
+                        folderName: fname, folderPath: child, title: title, titleId: tid,
+                        appVer: appVer, contentId: cid, category: cat, fileCount: 1,
+                        hasEboot: hasEboot, isLooseMod: false, valid: valid, error: err,
+                        enabled: valid && !disabledPatches.contains(fname)
+                    ))
+                } else if hasEboot
+                            || fm.fileExists(atPath: child.appendingPathComponent("dvdroot_ps4").path)
+                            || fm.fileExists(atPath: child.appendingPathComponent("nativePS4").path)
+                            || fm.fileExists(atPath: child.appendingPathComponent("sce_module").path) {
+                    parsed.append(PatchRecord(
+                        folderName: fname, folderPath: child, title: fname, titleId: gameTitleId,
+                        appVer: "mod", contentId: "", category: "mod", fileCount: 1,
+                        hasEboot: hasEboot, isLooseMod: true, valid: true, error: "",
+                        enabled: !disabledPatches.contains(fname)
+                    ))
+                } else {
+                    parsed.append(PatchRecord(
+                        folderName: fname, folderPath: child, title: fname, titleId: "",
+                        appVer: "", contentId: "", category: "", fileCount: 0,
+                        hasEboot: false, isLooseMod: false, valid: false,
+                        error: "Missing sce_sys/param.sfo or dvdroot_ps4/", enabled: false
+                    ))
+                }
+            }
+        }
+
+        patchRecords = parsed
+        refreshGameMetadataAndArt()
+        refreshImageState()
+    }
+
+    func togglePatch(_ record: PatchRecord) {
+        guard record.valid, !isImportingPatch else { return }
+        if disabledPatches.contains(record.folderName) {
+            disabledPatches.remove(record.folderName)
+        } else {
+            disabledPatches.insert(record.folderName)
+        }
+        saveConfiguration()
+        refreshPatchRecords()
+    }
+
+    func removePatch(_ record: PatchRecord) {
+        guard !isImportingPatch else { return }
+        let fm = FileManager.default
+        if fm.isExecutableFile(atPath: patchToolExecutable.path) {
+            _ = Self.runSubprocess(
+                executable: patchToolExecutable.path,
+                arguments: ["remove-overlay", record.folderPath.path],
+                logHandle: nil
+            )
+        } else {
+            try? fm.removeItem(at: record.folderPath)
+        }
+        disabledPatches.remove(record.folderName)
+        saveConfiguration()
+        refreshPatchRecords()
+    }
+
+    func openPatchesFolder() {
+        let dir = activePatchesDir
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(dir)
+    }
+
+    func importPatchFolder() {
+        guard !isImportingPatch else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.title = l10n.patchesImportFolderButton
+        guard panel.runModal() == .OK, let srcURL = panel.url else { return }
+
+        let fm = FileManager.default
+        let isValid = fm.fileExists(atPath: srcURL.appendingPathComponent("sce_sys/param.sfo").path)
+            || fm.fileExists(atPath: srcURL.appendingPathComponent("dvdroot_ps4").path)
+            || fm.fileExists(atPath: srcURL.appendingPathComponent("nativePS4").path)
+            || fm.fileExists(atPath: srcURL.appendingPathComponent("sce_module").path)
+            || fm.fileExists(atPath: srcURL.appendingPathComponent("eboot.bin").path)
+        guard isValid else {
+            presentAlert(title: l10n.patchesInvalidFolderTitle, message: l10n.patchesInvalidFolderMsg)
+            return
+        }
+
+        let folderName = Self.sanitizeFolderName(srcURL.lastPathComponent)
+        let destURL = activePatchesDir.appendingPathComponent(folderName, isDirectory: true)
+        if srcURL.standardizedFileURL != destURL.standardizedFileURL {
+            if fm.isExecutableFile(atPath: patchToolExecutable.path) {
+                let res = Self.runSubprocess(
+                    executable: patchToolExecutable.path,
+                    arguments: ["import-folder", srcURL.path, destURL.path],
+                    logHandle: nil
+                )
+                if res.exitCode != 0 {
+                    presentAlert(title: l10n.patchesImportFailedTitle, message: res.stdout.isEmpty ? res.stderr : res.stdout)
+                    return
+                }
+            } else {
+                do {
+                    try? fm.removeItem(at: destURL)
+                    try fm.createDirectory(at: destURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fm.copyItem(at: srcURL, to: destURL)
+                } catch {
+                    presentAlert(title: l10n.patchesImportFailedTitle, message: error.localizedDescription)
+                    return
+                }
+            }
+        }
+        disabledPatches.remove(folderName)
+        saveConfiguration()
+        refreshPatchRecords()
+    }
+
+    func importPkgPatch() {
+        guard !isImportingPatch else { return }
+        let fm = FileManager.default
+        guard fm.isExecutableFile(atPath: patchToolExecutable.path) else {
+            presentAlert(title: l10n.patchesImportFailedTitle, message: l10n.patchesMissingToolMsg)
+            return
+        }
+
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.title = l10n.patchesImportPkgButton
+        if let pkgType = UTType(filenameExtension: "pkg") {
+            panel.allowedContentTypes = [pkgType]
+        }
+        guard panel.runModal() == .OK, let pkgURL = panel.url else { return }
+
+        let inspectRes = Self.runSubprocess(
+            executable: patchToolExecutable.path,
+            arguments: ["inspect", pkgURL.path],
+            logHandle: nil
+        )
+        guard let inspectData = inspectRes.stdout.data(using: .utf8),
+              let info = try? JSONDecoder().decode(PkgInspectInfo.self, from: inspectData),
+              info.ok else {
+            let errText: String
+            if let d = inspectRes.stdout.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+               let e = obj["error"] as? String {
+                errText = e
+            } else {
+                errText = inspectRes.stderr.isEmpty ? inspectRes.stdout : inspectRes.stderr
+            }
+            presentAlert(title: l10n.patchesInvalidPkgTitle, message: errText)
+            return
+        }
+
+        let intoDlc = info.is_dlc ?? false
+        let pkgTid = info.title_id ?? ""
+        let appVer = info.app_ver ?? ""
+
+        if intoDlc {
+            let alert = NSAlert()
+            alert.messageText = l10n.patchesDlcDetectedTitle
+            alert.informativeText = l10n.patchesDlcDetectedMsg(pkgTid.isEmpty ? gameTitleId : pkgTid)
+            alert.addButton(withTitle: l10n.alertOk)
+            alert.addButton(withTitle: l10n.cancelButton)
+            if alert.runModal() != .alertFirstButtonReturn { return }
+        } else if !pkgTid.isEmpty && pkgTid != gameTitleId {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = l10n.patchesMismatchTitle
+            alert.informativeText = l10n.patchesMismatchMsg(pkgTid, gameTitleId)
+            alert.addButton(withTitle: l10n.patchesImportAnywayButton)
+            alert.addButton(withTitle: l10n.cancelButton)
+            if alert.runModal() != .alertFirstButtonReturn { return }
+        }
+
+        let folderName: String
+        let destRoot: URL
+        if intoDlc {
+            let label = info.dlc_label ?? ""
+            folderName = label.isEmpty ? Self.sanitizeFolderName(pkgURL.deletingPathExtension().lastPathComponent) : label
+            destRoot = URL(fileURLWithPath: dlcDirPath.isEmpty ? defaultDlcDir.path : dlcDirPath)
+        } else {
+            var rawName = pkgURL.deletingPathExtension().lastPathComponent
+            if !appVer.isEmpty && !rawName.contains(appVer) {
+                rawName += "_v\(appVer)"
+            }
+            folderName = Self.sanitizeFolderName(rawName)
+            destRoot = activePatchesDir
+        }
+        let destURL = destRoot.appendingPathComponent(folderName, isDirectory: true)
+        let toolPath = patchToolExecutable.path
+        let curLang = language
+
+        isImportingPatch = true
+        patchImportProgress = 0
+        patchImportStatus = l10n.patchesExtractingWait
+
+        Task {
+            let extractError: String? = await Task.detached(priority: .userInitiated) {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: toolPath)
+                proc.arguments = ["extract", pkgURL.path, destURL.path]
+                let outPipe = Pipe()
+                let errPipe = Pipe()
+                proc.standardOutput = outPipe
+                proc.standardError = errPipe
+
+                do {
+                    try proc.run()
+                } catch {
+                    return error.localizedDescription
+                }
+
+                let reader = outPipe.fileHandleForReading
+                var buffer = Data()
+                var finalOk: Bool? = nil
+                var finalErr: String? = nil
+
+                while true {
+                    let chunk = reader.availableData
+                    if chunk.isEmpty { break }
+                    buffer.append(chunk)
+                    while let nl = buffer.firstIndex(of: 0x0A) {
+                        let lineData = buffer.subdata(in: 0..<nl)
+                        buffer.removeSubrange(0...nl)
+                        if let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any],
+                           let kind = obj["type"] as? String {
+                            if kind == "progress" {
+                                let pct = obj["pct"] as? Int ?? 0
+                                let item = obj["item"] as? String ?? ""
+                                let msg = L10n(lang: curLang).patchesExtracting(pct, item)
+                                await MainActor.run {
+                                    self.patchImportProgress = Double(pct)
+                                    self.patchImportStatus = msg
+                                }
+                            } else if kind == "result" {
+                                finalOk = obj["ok"] as? Bool ?? false
+                                finalErr = obj["error"] as? String
+                            }
+                        }
+                    }
+                }
+                proc.waitUntilExit()
+                if !buffer.isEmpty,
+                   let obj = try? JSONSerialization.jsonObject(with: buffer) as? [String: Any],
+                   (obj["type"] as? String) == "result" {
+                    finalOk = obj["ok"] as? Bool ?? false
+                    finalErr = obj["error"] as? String
+                }
+                if finalOk == true && proc.terminationStatus == 0 {
+                    return nil
+                }
+                if let e = finalErr, !e.isEmpty { return e }
+                let errStr = String(decoding: errPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                return errStr.isEmpty ? "PKG extraction failed (exit \(proc.terminationStatus))" : errStr
+            }.value
+
+            self.isImportingPatch = false
+            self.patchImportProgress = 0
+            self.patchImportStatus = ""
+
+            if let err = extractError {
+                self.presentAlert(title: self.l10n.patchesImportFailedTitle, message: err)
+            } else if intoDlc {
+                self.refreshDlcRecords()
+                self.presentAlert(title: self.l10n.patchesDlcImportedTitle, message: self.l10n.patchesDlcImportedMsg(folderName))
+            } else {
+                self.disabledPatches.remove(folderName)
+                self.saveConfiguration()
+            }
+            self.refreshPatchRecords()
+        }
     }
 
     func refreshPadStatus() {
@@ -731,6 +1142,8 @@ final class LauncherEngine: ObservableObject {
         let stampFile = self.stampFile
         let prepareLog = self.prepareLogFile
         let dlcDir = self.dlcDirPath.isEmpty ? self.defaultDlcDir.path : self.dlcDirPath
+        let enabledPatchDirs = self.patchRecords.filter { $0.valid && $0.enabled }.map(\.folderPath)
+        let patchToolPath = self.patchToolExecutable.path
         let chosenFps = self.fpsLimit
         let chosenRes = self.resolution
         let chosenCheats = CheatOption.allCases.filter { self.selectedCheats.contains($0) }.map(\.rawValue)
@@ -739,8 +1152,10 @@ final class LauncherEngine: ObservableObject {
             let prepResult = await Task.detached(priority: .userInitiated) {
                 return Self.runPreparationPipeline(
                     pythonPath: pythonPath,
+                    patchToolPath: patchToolPath,
                     gameURL: gameURL,
                     ebootURL: ebootURL,
+                    enabledPatchDirs: enabledPatchDirs,
                     dlcDir: dlcDir,
                     outDir: outDir,
                     userDir: userDir,
@@ -776,7 +1191,7 @@ final class LauncherEngine: ObservableObject {
             }
 
             self.launchCoreProcess(
-                gameURL: gameURL,
+                gameURL: prepResult.effectiveGameURL ?? gameURL,
                 dlcDir: dlcDir,
                 patchArgs: prepResult.patchArgs,
                 noticePrefix: prepResult.fpsFallback ? (self.l10n.alertFpsFallback + " ") : ""
@@ -786,6 +1201,7 @@ final class LauncherEngine: ObservableObject {
 
     private struct PrepResult {
         var error: String? = nil
+        var effectiveGameURL: URL? = nil
         var patchArgs: [String] = []
         var fpsFallback: Bool = false
     }
@@ -830,8 +1246,10 @@ final class LauncherEngine: ObservableObject {
 
     nonisolated private static func runPreparationPipeline(
         pythonPath: String,
+        patchToolPath: String,
         gameURL: URL,
         ebootURL: URL,
+        enabledPatchDirs: [URL],
         dlcDir: String,
         outDir: URL,
         userDir: URL,
@@ -850,7 +1268,36 @@ final class LauncherEngine: ObservableObject {
         try? fm.createDirectory(at: outDir, withIntermediateDirectories: true)
         try? fm.createDirectory(at: userDir, withIntermediateDirectories: true)
 
-        if !checkImageReady(ebootURL: ebootURL, outDir: outDir, stampFile: stampFile) {
+        var effectiveGameURL = gameURL
+        var effectiveEbootURL = ebootURL
+
+        if !enabledPatchDirs.isEmpty {
+            progress(l10n.statusApplyingGamePatches(enabledPatchDirs.count))
+            guard fm.isExecutableFile(atPath: patchToolPath) else {
+                return PrepResult(error: l10n.patchesMissingToolMsg)
+            }
+            let mergedURL = outDir.appendingPathComponent("merged_app0", isDirectory: true)
+            var overlayArgs = ["build-overlay", "--base", gameURL.path, "--out", mergedURL.path]
+            for p in enabledPatchDirs {
+                overlayArgs += ["--patch", p.path]
+            }
+            let overlayRes = runSubprocess(executable: patchToolPath, arguments: overlayArgs, logHandle: nil)
+            if overlayRes.exitCode != 0 {
+                let msg: String
+                if let d = overlayRes.stdout.data(using: .utf8),
+                   let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                   let e = obj["error"] as? String {
+                    msg = e
+                } else {
+                    msg = overlayRes.stderr.isEmpty ? overlayRes.stdout : overlayRes.stderr
+                }
+                return PrepResult(error: "Cannot build patch overlay: \(msg)")
+            }
+            effectiveGameURL = mergedURL
+            effectiveEbootURL = mergedURL.appendingPathComponent("eboot.bin")
+        }
+
+        if !checkImageReady(ebootURL: effectiveEbootURL, outDir: outDir, stampFile: stampFile) {
             let pipeline: [(String, [String])] = [
                 ("prepare.py", []),
                 ("link_libc.py", []),
@@ -866,15 +1313,15 @@ final class LauncherEngine: ObservableObject {
                 let shortName = scriptName.replacingOccurrences(of: ".py", with: "")
                 progress(l10n.statusPreparing(step: idx + 1, total: pipeline.count, name: shortName))
                 let scriptPath = scriptsDir.appendingPathComponent(scriptName).path
-                let args = [scriptPath, gameURL.path, "--out", outDir.path] + extra
+                let args = [scriptPath, effectiveGameURL.path, "--out", outDir.path] + extra
                 let res = runSubprocess(executable: pythonPath, arguments: args, logHandle: logHandle)
                 if res.exitCode != 0 {
                     return PrepResult(error: "\(scriptName) failed (exit \(res.exitCode)). See user/prepare.log")
                 }
             }
 
-            if let sha = sha256Hex(of: ebootURL) {
-                let stampObj: [String: String] = ["eboot_sha256": sha, "game": gameURL.path]
+            if let sha = sha256Hex(of: effectiveEbootURL) {
+                let stampObj: [String: String] = ["eboot_sha256": sha, "game": effectiveGameURL.path]
                 if let data = try? JSONSerialization.data(withJSONObject: stampObj, options: [.prettyPrinted]) {
                     try? data.write(to: stampFile, options: .atomic)
                 }
@@ -889,7 +1336,7 @@ final class LauncherEngine: ObservableObject {
         if let appendHandle = try? FileHandle(forWritingTo: prepareLog) {
             _ = try? appendHandle.seekToEnd()
             let contentScript = scriptsDir.appendingPathComponent("content_profile.py").path
-            let contentArgs = [contentScript, gameURL.path, "--out", outDir.path, "--sku", "full", "--dlc-dir", dlcDir]
+            let contentArgs = [contentScript, effectiveGameURL.path, "--out", outDir.path, "--sku", "full", "--dlc-dir", dlcDir]
             let res = runSubprocess(executable: pythonPath, arguments: contentArgs, logHandle: appendHandle)
             try? appendHandle.close()
             if res.exitCode != 0 {
@@ -910,7 +1357,7 @@ final class LauncherEngine: ObservableObject {
                 runnerPath,
                 "--elf", outDir.appendingPathComponent("eboot.elf").path,
                 "--out", patchesOut,
-                "--game", gameURL.path,
+                "--game", effectiveGameURL.path,
                 "--resolution", resolution.rawValue,
             ]
             if fpsLimit != .fps60 {
@@ -938,7 +1385,7 @@ final class LauncherEngine: ObservableObject {
             }
         }
 
-        return PrepResult(error: nil, patchArgs: patchArgs, fpsFallback: fpsFallback)
+        return PrepResult(error: nil, effectiveGameURL: effectiveGameURL, patchArgs: patchArgs, fpsFallback: fpsFallback)
     }
 
     private func ensureWindowIconBmp(from gameURL: URL) {
@@ -1316,6 +1763,7 @@ final class LauncherEngine: ObservableObject {
                 var out = text
                 if !gamePath.isEmpty { out = out.replacingOccurrences(of: gamePath, with: "<GAME_DIR>") }
                 if !dlcDirPath.isEmpty { out = out.replacingOccurrences(of: dlcDirPath, with: "<DLC_DIR>") }
+                if !patchesDirPath.isEmpty { out = out.replacingOccurrences(of: patchesDirPath, with: "<PATCHES_DIR>") }
                 out = out.replacingOccurrences(of: appSupportDir.path, with: "<APP_DATA>")
                 out = out.replacingOccurrences(of: homePath, with: "<HOME>")
                 if !userName.isEmpty { out = out.replacingOccurrences(of: userName, with: "<USER>") }

@@ -102,6 +102,13 @@ struct L10n {
     var statusStarting: String { t("Starting…", "正在启动…", "正在啟動…") }
     var statusLoadingDlc: String { t("Loading DLC profile…", "正在加载 DLC 配置…", "正在載入 DLC 設定…") }
     var statusBuildingPatches: String { t("Applying patches…", "正在生成内存补丁…", "正在產生記憶體修補…") }
+    func statusApplyingGamePatches(_ count: Int) -> String {
+        t(
+            "Building patch overlay (\(count) patch\(count == 1 ? "" : "es"))…",
+            "正在构建补丁叠加目录（\(count) 项补丁）…",
+            "正在建置補丁疊加目錄（\(count) 項補丁）…"
+        )
+    }
     var statusGameClosed: String { t("Game closed.", "游戏已关闭。", "遊戲已關閉。") }
     var statusClosingGame: String {
         t(
@@ -185,6 +192,7 @@ struct L10n {
     var addonsLabel: String { t("Add-ons", "扩展内容", "擴充內容") }
     var cheatsButton: String { t("Cheats…", "作弊选项…", "作弊選項…") }
     var dlcButton: String { t("Manage DLC…", "DLC 管理…", "DLC 管理…") }
+    var patchesButton: String { t("Patches…", "补丁管理…", "補丁管理…") }
     var rebuildImageButton: String { t("Rebuild Image", "重建镜像", "重建映像") }
 
     func cheatsActiveBadge(_ count: Int) -> String {
@@ -193,6 +201,10 @@ struct L10n {
 
     func dlcReadyBadge(_ count: Int) -> String {
         t("\(count) DLC", "\(count) 个 DLC", "\(count) 個 DLC")
+    }
+
+    func patchesActiveBadge(_ count: Int) -> String {
+        t("\(count) on", "已启用 \(count) 项", "已啟用 \(count) 項")
     }
 
     // MARK: - Section: Graphics & Display
@@ -363,6 +375,102 @@ struct L10n {
             "已有 \(ready) 個 DLC 就緒（下次啟動遊戲時生效）"
         )
     }
+
+    // MARK: - Patches Sheet (.pkg / Updates)
+    var patchesTitle: String {
+        t("Patch / Update Manager (.pkg) · CUSA01159", "补丁 / 更新管理 (.pkg) · CUSA01159", "補丁 / 更新管理 (.pkg) · CUSA01159")
+    }
+    var patchesFolderLabel: String { t("Patches Folder", "补丁目录", "補丁資料夾") }
+    var patchesColOn: String { t("On", "启用", "啟用") }
+    var patchesColName: String { t("Patch Name", "补丁名称", "補丁名稱") }
+    var patchesColVer: String { t("Ver", "版本", "版本") }
+    var patchesColFiles: String { t("Files", "文件数", "檔案數") }
+    var patchesColEboot: String { t("eboot", "eboot", "eboot") }
+    var patchesColStatus: String { t("Status", "状态", "狀態") }
+    var patchesEbootYes: String { t("eboot+assets", "含 eboot", "含 eboot") }
+    var patchesEbootNo: String { t("Assets only", "仅资源", "僅資源") }
+    var patchesStatusEnabled: String { t("Enabled", "已启用", "已啟用") }
+    var patchesStatusDisabled: String { t("Disabled", "已禁用", "已停用") }
+    var patchesImportPkgButton: String { t("Import .pkg…", "导入 .pkg 补丁…", "匯入 .pkg 補丁…") }
+    var patchesImportFolderButton: String { t("Import Folder…", "导入文件夹…", "匯入資料夾…") }
+    var patchesRemoveButton: String { t("Remove", "移除", "移除") }
+    var patchesEmpty: String {
+        t(
+            "No patches installed. Click \"Import .pkg…\" to unpack PS4 update packages (e.g. official v01.02) or mods without modifying your base game folder.",
+            "尚未导入补丁。点击「导入 .pkg 补丁…」即可直接解包 PS4 官方更新包（如 v01.02）或 Mod，且不会修改原版游戏目录。",
+            "尚未匯入補丁。點擊「匯入 .pkg 補丁…」即可直接解包 PS4 官方更新包（如 v01.02）或 Mod，且不會修改原版遊戲資料夾。"
+        )
+    }
+    func patchesSummary(enabled: Int, total: Int, invalid: Int) -> String {
+        if invalid > 0 {
+            return t(
+                "\(enabled) enabled (\(total) total, \(invalid) invalid) · Zero-copy symlink overlay (base game untouched)",
+                "已启用 \(enabled) 项补丁（共 \(total) 项，\(invalid) 项无效）· 零拷贝软链覆盖（不修改原版本体）",
+                "已啟用 \(enabled) 項補丁（共 \(total) 項，\(invalid) 項無效）· 零拷貝軟連結覆蓋（不修改原版主程式）"
+            )
+        }
+        return t(
+            "\(enabled) enabled (\(total) total) · Zero-copy symlink overlay (supports patched eboot.bin & assets)",
+            "已启用 \(enabled) 项补丁（共 \(total) 项）· 零拷贝软链覆盖（支持补丁 eboot.bin 与资源更新）",
+            "已啟用 \(enabled) 項補丁（共 \(total) 項）· 零拷貝軟連結覆蓋（支援補丁 eboot.bin 與資源更新）"
+        )
+    }
+    func patchesExtracting(_ pct: Int, _ item: String) -> String {
+        t("Extracting .pkg (\(pct)%): \(item)", "正在解包 .pkg (\(pct)%)：\(item)", "正在解包 .pkg (\(pct)%)：\(item)")
+    }
+    var patchesExtractingWait: String {
+        t("Extracting .pkg patch, please wait…", "正在解包 .pkg 补丁，请稍候…", "正在解包 .pkg 補丁，請稍候…")
+    }
+    var patchesInvalidPkgTitle: String { t("Invalid PKG File", "无效的 PKG 文件", "無效的 PKG 檔案") }
+    var patchesInvalidFolderTitle: String { t("Invalid Patch Folder", "无效的补丁目录", "無效的補丁資料夾") }
+    var patchesInvalidFolderMsg: String {
+        t(
+            "Selected folder does not contain sce_sys/param.sfo, dvdroot_ps4/, or eboot.bin.",
+            "所选文件夹中未找到 sce_sys/param.sfo、dvdroot_ps4/ 目录或 eboot.bin。",
+            "所選資料夾中找不到 sce_sys/param.sfo、dvdroot_ps4/ 資料夾或 eboot.bin。"
+        )
+    }
+    var patchesMissingToolMsg: String {
+        t(
+            "Bundled patch tool (basara4-patch-tool) is missing from the app bundle.",
+            "应用包内缺少补丁工具（basara4-patch-tool）。",
+            "應用程式封裝內缺少補丁工具（basara4-patch-tool）。"
+        )
+    }
+    var patchesDlcDetectedTitle: String { t("DLC Package Detected", "检测到 DLC 包", "偵測到 DLC 套件") }
+    func patchesDlcDetectedMsg(_ tid: String) -> String {
+        t(
+            "This .pkg is a DLC package (CATEGORY=ac, for \(tid)). Extract it directly into your DLC folder?",
+            "该 .pkg 是 DLC 包（CATEGORY=ac，适用于 \(tid)）。是否直接解包到当前 DLC 目录？",
+            "此 .pkg 為 DLC 套件（CATEGORY=ac，適用於 \(tid)）。是否直接解包至目前的 DLC 資料夾？"
+        )
+    }
+    var patchesDlcImportedTitle: String { t("DLC Imported", "DLC 导入成功", "DLC 匯入成功") }
+    func patchesDlcImportedMsg(_ folderName: String) -> String {
+        t(
+            "Extracted DLC into your DLC folder (\(folderName)). Open \"Manage DLC…\" to verify it.",
+            "已解包到 DLC 目录（\(folderName)），可在「DLC 管理…」中查看确认。",
+            "已解包至 DLC 資料夾（\(folderName)），可在「DLC 管理…」中檢視確認。"
+        )
+    }
+    var patchesMismatchTitle: String { t("Title ID Mismatch", "Title ID 不匹配提醒", "Title ID 不符提醒") }
+    func patchesMismatchMsg(_ pkgTid: String, _ expectedTid: String) -> String {
+        t(
+            "This patch targets \(pkgTid), while your current game is \(expectedTid). Import it anyway?",
+            "该补丁适用于 \(pkgTid)，而当前游戏为 \(expectedTid)。是否仍要导入？",
+            "此補丁適用於 \(pkgTid)，而目前遊戲為 \(expectedTid)。是否仍要匯入？"
+        )
+    }
+    var patchesImportAnywayButton: String { t("Import Anyway", "继续导入", "繼續匯入") }
+    var patchesConfirmRemoveTitle: String { t("Remove Patch?", "确认移除补丁？", "確認移除補丁？") }
+    func patchesConfirmRemoveMsg(_ name: String) -> String {
+        t(
+            "Remove \"\(name)\"? Only the unpacked patch copy is deleted; your base game folder is never touched.",
+            "确定要移除补丁「\(name)」吗？（仅删除解包后的补丁副本，不影响原版游戏目录）",
+            "確定要移除補丁「\(name)」嗎？（僅刪除解包後的補丁副本，不影響原版遊戲資料夾）"
+        )
+    }
+    var patchesImportFailedTitle: String { t("Patch Import Failed", "补丁导入失败", "補丁匯入失敗") }
 
     // MARK: - Keymap Sheet
     var keymapTitle: String { t("Keyboard & Mouse Bindings", "键盘与鼠标按键设置", "鍵盤與滑鼠按鍵設定") }

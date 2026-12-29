@@ -5,6 +5,7 @@ struct ContentView: View {
 
     @State private var showCheats = false
     @State private var showDlc = false
+    @State private var showPatches = false
     @State private var showKeymap = false
     @State private var showImport = false
     @State private var showCredits = false
@@ -48,6 +49,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showCheats) { CheatsSheet(engine: engine) }
         .sheet(isPresented: $showDlc) { DlcSheet(engine: engine) }
+        .sheet(isPresented: $showPatches) { PatchesSheet(engine: engine) }
         .sheet(isPresented: $showKeymap) { KeymapSheet(engine: engine) }
         .sheet(isPresented: $showImport) { ImportDataSheet(engine: engine) }
         .sheet(isPresented: $showCredits) { CreditsSheet(engine: engine) }
@@ -345,6 +347,20 @@ struct ContentView: View {
                             let readyDlc = engine.dlcRecords.filter(\.isValid).count
                             if readyDlc > 0 {
                                 SettingBadge(text: t.dlcReadyBadge(readyDlc), color: BasaraTheme.green)
+                            }
+                        }
+                    }
+                    .buttonStyle(BasaraSecondaryButtonStyle())
+
+                    Button {
+                        showPatches = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "doc.zipper")
+                            Text(t.patchesButton)
+                            let enabledPatches = engine.patchRecords.filter { $0.valid && $0.enabled }.count
+                            if enabledPatches > 0 {
+                                SettingBadge(text: t.patchesActiveBadge(enabledPatches), color: BasaraTheme.gold)
                             }
                         }
                     }

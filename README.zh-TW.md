@@ -28,7 +28,7 @@
 - **英 / 簡 / 繁三語即時切換**：支援在介面與選單列一鍵切換 **English**、**简体中文**、**繁體中文**，並自動同步遊戲內疊加層語言（`SPARTAN_UI_LANGUAGE`）。
 - **獨立可攜資料目錄**：存檔、設定、著色器快取、日誌與建置映像儲存於 `~/Library/Application Support/Sengoku Basara 4 Sumeragi`（並提供選用的 **匯入現有資料…** 功能供舊版玩家遷移，新玩家直接跳過即可）。
 - **高影格率與解析度自訂**：支援 360p–4K 渲染解析度（MT Framework 20px tile 對齊）、60 / 90 / 120 / 144 / 165 / 240 / 無限制影格率解鎖修補、AMD FSR 1、RCAS 銳化與最高 16x 非等向性過濾。
-- **作弊選項、DLC 管理與輸入設定**：內建 `CUSA01159` 01.02 版 GoldHEN 作弊選項（作者：**Q8Despair**）、已解包 DLC 掃描器、主流手把隨插即用（DualSense / DualShock 4 / Xbox / Switch Pro）、鍵鼠雙人模式與即時鍵鼠按鍵重映射。
+- **補丁 / 更新管理（`.pkg`）、作弊選項、DLC 管理與輸入設定**：內建零相依 PS4 FPKG（`.pkg`）解包器與無損軟連結覆蓋管理器（支援官方 v01.02 更新包與 Mod，完整支援補丁 `eboot.bin` 與 `dvdroot_ps4/` 資源更新且不修改原版遊戲資料夾）、`CUSA01159` 01.02 版 GoldHEN 作弊選項（作者：**Q8Despair**）、已解包 DLC 掃描器（自動偵測 DLC `.pkg`）、主流手把隨插即用（DualSense / DualShock 4 / Xbox / Switch Pro）、鍵鼠雙人模式與即時鍵鼠按鍵重映射。
 - **當機診斷與隱私遮罩報告**：遊戲異常結束時自動分析日誌並產生自動遮罩帳號與路徑的診斷 `.zip` 壓縮檔。
 
 ---
@@ -47,7 +47,7 @@
 
 ## 快速開始（直接下載 `.app`）
 
-1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 頁面下載 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.2.dmg`**。
+1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 頁面下載 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.3.dmg`**。
 2. 雙擊開啟 `.dmg`，將 **`Sengoku Basara 4 Sumeragi.app`** 拖入 **`Applications（應用程式）`**。
 3. 由於開源建置採用本機 ad-hoc 簽章（未經 Apple 公證），首次開啟前請在終端機執行一次移除隔離屬性指令：
    ```bash

@@ -28,7 +28,7 @@
 - **英 / 简 / 繁三语即时切换**：支持在界面与菜单栏一键切换 **English**、**简体中文**、**繁體中文**，并自动同步游戏内叠加层语言（`SPARTAN_UI_LANGUAGE`）。
 - **独立便携数据目录**：存档、配置、着色器缓存、日志和构建镜像存放在 `~/Library/Application Support/Sengoku Basara 4 Sumeragi`（同时提供可选的 **导入现有数据…** 工具方便老用户迁移，新用户直接跳过即可）。
 - **高帧率与分辨率自定义**：支持 360p–4K 渲染分辨率（MT Framework 20px tile 对齐）、60 / 90 / 120 / 144 / 165 / 240 / 无上限帧率解锁补丁、AMD FSR 1、RCAS 锐化及最高 16x 各向异性过滤。
-- **作弊码、DLC 管理与输入设置**：内置 `CUSA01159` 01.02 版 GoldHEN 作弊选项（作者：**Q8Despair**）、已解包 DLC 扫描器、主流手柄即插即用（DualSense / DualShock 4 / Xbox / Switch Pro）、键鼠双人模式及实时键鼠按键重映射。
+- **补丁 / 更新管理（`.pkg`）、作弊码、DLC 管理与输入设置**：内置零依赖 PS4 FPKG（`.pkg`）解包器与无损软链覆盖管理器（支持官方 v01.02 更新包与 Mod，完整支持补丁 `eboot.bin` 与 `dvdroot_ps4/` 资源更新且不修改原版游戏目录）、`CUSA01159` 01.02 版 GoldHEN 作弊选项（作者：**Q8Despair**）、已解包 DLC 扫描器（自动识别 DLC `.pkg`）、主流手柄即插即用（DualSense / DualShock 4 / Xbox / Switch Pro）、键鼠双人模式及实时键鼠按键重映射。
 - **崩溃诊断与脱敏报告**：游戏异常退出时自动分析日志并生成已脱敏的诊断 `.zip` 报告包。
 
 ---
@@ -47,7 +47,7 @@
 
 ## 快速开始（直接下载 `.app`）
 
-1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 页面下载 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.2.dmg`**。
+1. 前往 [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) 页面下载 **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.3.dmg`**。
 2. 双击打开 `.dmg`，将 **`Sengoku Basara 4 Sumeragi.app`** 拖入 **`Applications（应用程序）`**。
 3. 由于开源构建采用本地 ad-hoc 签名（未经 Apple 公证），首次打开前请在终端执行一次去除隔离属性命令：
    ```bash

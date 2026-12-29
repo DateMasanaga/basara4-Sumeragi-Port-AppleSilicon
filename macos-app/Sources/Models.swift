@@ -111,6 +111,8 @@ enum CheatOption: String, CaseIterable, Identifiable, Codable {
 struct LauncherConfig: Codable {
     var game: String = ""
     var dlc_dir: String = ""
+    var patches_dir: String = ""
+    var disabled_patches: [String] = []
     var display_mode: String = DisplayMode.windowed.rawValue
     var vsync: Bool = true
     var fps_limit: Int = FpsLimit.fps60.rawValue
@@ -130,7 +132,7 @@ struct LauncherConfig: Codable {
     var language: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case game, dlc_dir, display_mode, vsync, fps_limit, rcas, anisotropy, resolution, upscale
+        case game, dlc_dir, patches_dir, disabled_patches, display_mode, vsync, fps_limit, rcas, anisotropy, resolution, upscale
         case audio_log, audio_wav, render_trace, gpu_index, keymap, mouse_camera, mouse_sens
         case cheats, input_mode, language
     }
@@ -141,6 +143,8 @@ struct LauncherConfig: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         game = try c.decodeIfPresent(String.self, forKey: .game) ?? ""
         dlc_dir = try c.decodeIfPresent(String.self, forKey: .dlc_dir) ?? ""
+        patches_dir = try c.decodeIfPresent(String.self, forKey: .patches_dir) ?? ""
+        disabled_patches = try c.decodeIfPresent([String].self, forKey: .disabled_patches) ?? []
         display_mode = try c.decodeIfPresent(String.self, forKey: .display_mode) ?? DisplayMode.windowed.rawValue
         vsync = try c.decodeIfPresent(Bool.self, forKey: .vsync) ?? true
         fps_limit = try c.decodeIfPresent(Int.self, forKey: .fps_limit) ?? 60
@@ -200,6 +204,38 @@ struct DlcRecord: Identifiable {
     let error: String?
 
     var isValid: Bool { error == nil }
+}
+
+struct PatchRecord: Identifiable, Equatable {
+    var id: String { folderName }
+    let folderName: String
+    let folderPath: URL
+    let title: String
+    let titleId: String
+    let appVer: String
+    let contentId: String
+    let category: String
+    let fileCount: Int
+    let hasEboot: Bool
+    let isLooseMod: Bool
+    let valid: Bool
+    let error: String
+    var enabled: Bool
+}
+
+struct PkgInspectInfo: Decodable {
+    let ok: Bool
+    let valid: Bool?
+    let is_patch: Bool?
+    let is_dlc: Bool?
+    let pkg_size: UInt64?
+    let content_id: String?
+    let title_id: String?
+    let title: String?
+    let app_ver: String?
+    let category: String?
+    let dlc_label: String?
+    let error: String?
 }
 
 struct CrashReportData: Identifiable {

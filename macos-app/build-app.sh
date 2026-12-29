@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 APP_NAME="Sengoku Basara 4 Sumeragi"
 EXEC_NAME="SengokuBasara4Launcher"
-VERSION="1.0.2"
+VERSION="1.0.3"
 APP_OUT="$REPO_ROOT/$APP_NAME.app"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -38,6 +38,7 @@ SWIFT_SOURCES=(
     "$SCRIPT_DIR/Sources/LauncherEngine.swift"
     "$SCRIPT_DIR/Sources/Sheets/CheatsSheet.swift"
     "$SCRIPT_DIR/Sources/Sheets/DlcSheet.swift"
+    "$SCRIPT_DIR/Sources/Sheets/PatchesSheet.swift"
     "$SCRIPT_DIR/Sources/Sheets/KeymapSheet.swift"
     "$SCRIPT_DIR/Sources/Sheets/ImportDataSheet.swift"
     "$SCRIPT_DIR/Sources/Sheets/CrashReportSheet.swift"
@@ -49,11 +50,13 @@ SWIFT_SOURCES=(
 # Prefer MacOSX26.5.sdk or MacOSX14.4.sdk when building with CommandLineTools
 # (MacOSX27.2.sdk turns @State into a SwiftUIMacros macro only bundled with full Xcode).
 SDK_FLAGS=()
+CLANG_SDK_FLAGS=()
 for cand_sdk in \
     /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
     /Library/Developer/CommandLineTools/SDKs/MacOSX14.4.sdk; do
     if [[ -d "$cand_sdk" ]]; then
         SDK_FLAGS=(-sdk "$cand_sdk")
+        CLANG_SDK_FLAGS=(-isysroot "$cand_sdk")
         break
     fi
 done
@@ -68,9 +71,23 @@ swiftc \
     -framework SwiftUI \
     -framework AppKit \
     -framework CryptoKit \
+    -framework UniformTypeIdentifiers \
     -o "$WORK/$EXEC_NAME" \
     "${SWIFT_SOURCES[@]}"
 strip -S "$WORK/$EXEC_NAME"
+
+echo "==> Compiling PS4 .pkg / patch overlay tool (basara4-patch-tool, arm64)..."
+clang++ \
+    -std=c++17 \
+    -O2 \
+    -arch arm64 \
+    -mmacosx-version-min=14.0 \
+    "${CLANG_SDK_FLAGS[@]}" \
+    -ffile-prefix-map="$REPO_ROOT=." \
+    "$REPO_ROOT/tools/ps4_patch_tool.cpp" \
+    "$REPO_ROOT/tools/ps4_pkg_patch.cpp" \
+    -o "$WORK/basara4-patch-tool"
+strip -S "$WORK/basara4-patch-tool"
 
 echo "==> Generating macOS .icns app icon from macos-app/Resources/AppIconSource.png..."
 cp "$SCRIPT_DIR/Resources/AppIconSource.png" "$WORK/base_icon.png"
@@ -170,6 +187,8 @@ cp "$WORK/base_icon.png" "$RES_DIR/basara4_cover_fallback.png"
 
 # Copy self-contained x86-64 runtime & KosmicKrisp Vulkan stack (preserving symlinks)
 ditto "$REPO_ROOT/bin" "$RES_DIR/bin"
+cp "$WORK/basara4-patch-tool" "$RES_DIR/bin/basara4-patch-tool"
+chmod +x "$RES_DIR/bin/basara4-patch-tool"
 find "$RES_DIR/bin" -name '.DS_Store' -delete
 # Strip debug symbols from bundled runtime binaries for smaller, cleaner public releases
 for strip_target in \

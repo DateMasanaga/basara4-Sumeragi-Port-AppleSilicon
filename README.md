@@ -28,7 +28,7 @@ The original PS4 x86-64 game code executes natively via Rosetta 2 without tradit
 - **Instant Trilingual UI**: Switch seamlessly between **English**, **简体中文 (Simplified Chinese)**, and **繁體中文 (Traditional Chinese)** at any time, automatically synced with the in-game overlay (`SPARTAN_UI_LANGUAGE`).
 - **Portable App Data**: Saves, configuration (`launcher.json`, `basara4.ini`), shader cache, logs, and prepared game images live cleanly in `~/Library/Application Support/Sengoku Basara 4 Sumeragi` (with an optional one-click **Import Data…** tool for migrating from older installs).
 - **Unlocked Frame Rates & Resolution Scaling**: Supports 360p–4K render presets (MT Framework 20px tile-aligned), 60 / 90 / 120 / 144 / 165 / 240 / Unlimited FPS memory patching, AMD FSR 1, RCAS sharpening, and up to 16x anisotropic filtering.
-- **GoldHEN Cheats, Extracted DLC & Input Mapping**: Built-in manager for `CUSA01159` v01.02 cheats (credit: **Q8Despair**), extracted DLC scanner, plug-and-play SDL3 controller support (DualSense, DualShock 4, Xbox, Switch Pro), KBM Co-op mode, and interactive keyboard/mouse rebinding.
+- **Patch / Update Manager (`.pkg`), GoldHEN Cheats, Extracted DLC & Input Mapping**: Built-in zero-dependency PS4 FPKG (`.pkg`) unpacker & non-destructive symlink overlay manager (for official v01.02 updates and mods, supporting both patched `eboot.bin` and `dvdroot_ps4/` assets without modifying the base dump), `CUSA01159` v01.02 cheats (credit: **Q8Despair**), extracted DLC scanner (with DLC `.pkg` auto-detection), plug-and-play SDL3 controller support (DualSense, DualShock 4, Xbox, Switch Pro), KBM Co-op mode, and interactive keyboard/mouse rebinding.
 - **Crash Diagnostics & Privacy-Masked Reports**: Automatically detects fatal Vulkan/runtime errors and packages sanitized diagnostic `.zip` reports.
 
 ---
@@ -47,7 +47,7 @@ The original PS4 x86-64 game code executes natively via Rosetta 2 without tradit
 
 ## Quick Start (Prebuilt `.app`)
 
-1. Download **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.2.dmg`** from the [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) page.
+1. Download **`Sengoku-Basara-4-Sumeragi-macOS-AppleSilicon-v1.0.3.dmg`** from the [Releases](https://github.com/DateMasanaga/basara4-Sumeragi-Port-AppleSilicon/releases) page.
 2. Open the `.dmg` and drag **`Sengoku Basara 4 Sumeragi.app`** into **`Applications`**.
 3. Clear macOS Gatekeeper quarantine once in Terminal (the open-source build uses ad-hoc signing):
    ```bash
