@@ -48,7 +48,7 @@ jobs:
           api_base = f"https://{gitlab_host}/api/v4"
           proj_path = urllib.parse.quote(f"{gitlab_user}/{repo_slug}", safe="")
 
-          def req_json(url, method="GET", headers=None, data=None, allow_404=False):
+          def req_json(url, method="GET", headers=None, data=None):
               body = json.dumps(data).encode("utf-8") if data is not None else None
               hdrs = dict(headers or {})
               if body is not None:
@@ -60,8 +60,6 @@ jobs:
                       return json.loads(raw) if raw else None
               except urllib.error.HTTPError as e:
                   err_body = e.read().decode("utf-8", errors="replace")
-                  if allow_404 and e.code == 404:
-                      return None
                   print(f"HTTP {e.code} on {method} {url}: {err_body}", file=sys.stderr)
                   raise
 
@@ -74,6 +72,12 @@ jobs:
           project = req_json(f"{api_base}/projects/{proj_path}", headers=gl_headers)
           project_id = project["id"]
           print(f"已连接 GitLab 项目 ID: {project_id}")
+
+          existing_releases = req_json(
+              f"{api_base}/projects/{project_id}/releases?per_page=100",
+              headers=gl_headers,
+          ) or []
+          existing_tags = {r["tag_name"] for r in existing_releases}
 
           if event_name == "release":
               with open(os.environ["GITHUB_EVENT_PATH"], "r", encoding="utf-8") as f:
@@ -141,24 +145,43 @@ jobs:
                           })
 
               tag_enc = urllib.parse.quote(tag, safe="")
-              req_json(
-                  f"{api_base}/projects/{project_id}/releases/{tag_enc}",
-                  method="DELETE",
-                  headers=gl_headers,
-                  allow_404=True,
-              )
-
-              payload = {
-                  "name": name,
-                  "tag_name": tag,
-                  "description": body,
-                  "assets": {"links": links},
-              }
-              req_json(
-                  f"{api_base}/projects/{project_id}/releases",
-                  method="POST",
-                  headers=gl_headers,
-                  data=payload,
-              )
+              if tag in existing_tags:
+                  req_json(
+                      f"{api_base}/projects/{project_id}/releases/{tag_enc}",
+                      method="PUT",
+                      headers=gl_headers,
+                      data={"name": name, "description": body},
+                  )
+                  old_links = req_json(
+                      f"{api_base}/projects/{project_id}/releases/{tag_enc}/assets/links",
+                      headers=gl_headers,
+                  ) or []
+                  for old in old_links:
+                      req_json(
+                          f"{api_base}/projects/{project_id}/releases/{tag_enc}/assets/links/{old['id']}",
+                          method="DELETE",
+                          headers=gl_headers,
+                      )
+                  for link in links:
+                      req_json(
+                          f"{api_base}/projects/{project_id}/releases/{tag_enc}/assets/links",
+                          method="POST",
+                          headers=gl_headers,
+                          data=link,
+                      )
+              else:
+                  payload = {
+                      "name": name,
+                      "tag_name": tag,
+                      "description": body,
+                      "assets": {"links": links},
+                  }
+                  req_json(
+                      f"{api_base}/projects/{project_id}/releases",
+                      method="POST",
+                      headers=gl_headers,
+                      data=payload,
+                  )
+                  existing_tags.add(tag)
               print(f"<<< Release {tag} 同步完成")
           EOF
